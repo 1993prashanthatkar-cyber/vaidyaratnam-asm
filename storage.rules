@@ -1,0 +1,40 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Global default deny safety net
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAsmAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email is string &&
+             request.auth.token.email.lower() == '1993prashanthatkar@gmail.com';
+    }
+
+    function isValidApkName(fileName) {
+      return fileName is string &&
+             fileName.matches('^Vaidyaratnam_ASM_v[0-9]+\\.[0-9]+\\.[0-9]+\\.apk$');
+    }
+
+    // APK releases hosted in Firebase Storage:
+    // - Only signed-in users can read/download APK releases.
+    // - Only verified ASM Admin (1993prashanthatkar@gmail.com) can upload/replace/delete.
+    // - Enforces valid versioned APK filename, MIME type, and 150 MB size ceiling.
+    match /apk_releases/{fileName} {
+      allow read: if isSignedIn() && isValidApkName(fileName);
+      allow create, update: if isAsmAdmin() &&
+                               isValidApkName(fileName) &&
+                               request.resource.size > 0 &&
+                               request.resource.size <= 150 * 1024 * 1024 &&
+                               request.resource.contentType == 'application/vnd.android.package-archive';
+      allow delete: if isAsmAdmin() && isValidApkName(fileName);
+    }
+  }
+}

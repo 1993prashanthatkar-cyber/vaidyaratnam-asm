@@ -1,0 +1,6 @@
+{
+  "name": "Vaidyaratnam ASM Sales App",
+  "description": "Ayurvedic pharmaceutical ASM & MR daily sales reporting, doctor CRM, product-wise POB with 20% discount calculation, target vs achievement charts, and PDF report export for Vaidyaratnam Oushadhasala Pvt. Ltd.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

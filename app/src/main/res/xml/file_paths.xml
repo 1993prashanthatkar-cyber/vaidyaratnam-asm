@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="pdf_reports_cache" path="reports/" />
+    <files-path name="pdf_reports_files" path="reports/" />
+    <cache-path name="scanner_captures_cache" path="scanner_captures/" />
+    <cache-path name="apk_exports_cache" path="apk_exports/" />
+</paths>

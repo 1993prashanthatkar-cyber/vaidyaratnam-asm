@@ -1,0 +1,402 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile for ASM Admin and Medical Representatives.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "name": { "type": "string", "description": "Full display name" },
+        "email": { "type": "string", "description": "Google account email" },
+        "role": { "type": "string", "enum": ["ASM", "MR"], "description": "User role" },
+        "mrId": { "type": "string", "enum": ["asm_prashant", "mr_dayanand", "mr_suresh"], "description": "Assigned representative identifier" },
+        "territory": { "type": "string", "description": "Assigned sales territory" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "name", "email", "role", "mrId", "createdAt", "updatedAt"]
+    },
+    "MrAccountConfig": {
+      "title": "MrAccountConfig",
+      "description": "Authorized Google login email binding, claimed UID, and default monthly targets for each Medical Representative.",
+      "type": "object",
+      "properties": {
+        "mrId": { "type": "string", "enum": ["mr_dayanand", "mr_suresh"], "description": "Medical Representative ID" },
+        "mrName": { "type": "string", "description": "Medical Representative full name" },
+        "territory": { "type": "string", "description": "Assigned sales territory" },
+        "assignedEmail": { "type": "string", "description": "Authorized Google account email (lowercase)" },
+        "claimedUid": { "type": "string", "description": "Claimed Firebase Auth UID" },
+        "defaultMonthlyTarget": { "type": "number", "description": "Default monthly secondary sales target in INR" },
+        "defaultPobTarget": { "type": "number", "description": "Default monthly POB target in INR" },
+        "updatedByUid": { "type": "string", "description": "UID of last updater" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["mrId", "mrName", "assignedEmail", "claimedUid", "defaultMonthlyTarget", "defaultPobTarget", "createdAt", "updatedAt"]
+    },
+    "DailyReport": {
+      "title": "DailyReport",
+      "description": "MR daily field sales, route, calls, POB, and secondary sales report.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Firebase Auth UID of creator/owner" },
+        "mrId": { "type": "string", "enum": ["mr_dayanand", "mr_suresh"], "description": "Medical Representative ID" },
+        "mrName": { "type": "string", "description": "Medical Representative full name" },
+        "assignedEmail": { "type": "string", "description": "Optional assigned MR email" },
+        "reportDate": { "type": "string", "description": "ISO date YYYY-MM-DD" },
+        "monthKey": { "type": "string", "description": "Month key YYYY-MM" },
+        "route": { "type": "string", "description": "Field route worked" },
+        "doctorCalls": { "type": "integer", "description": "Number of doctor calls" },
+        "retailCalls": { "type": "integer", "description": "Number of retail pharmacy calls" },
+        "pobAmount": { "type": "number", "description": "Net POB value in INR after 20% discount" },
+        "secondarySales": { "type": "number", "description": "Daily secondary sales in INR" },
+        "remarks": { "type": "string", "description": "Optional field remarks" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["ownerUid", "mrId", "mrName", "reportDate", "monthKey", "route", "doctorCalls", "retailCalls", "pobAmount", "secondarySales", "createdAt", "updatedAt"]
+    },
+    "Doctor": {
+      "title": "Doctor",
+      "description": "Doctor CRM profile with specialty, location, and visit summary.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Firebase Auth UID of creator/owner" },
+        "mrId": { "type": "string", "enum": ["mr_dayanand", "mr_suresh"], "description": "Medical Representative ID" },
+        "mrName": { "type": "string", "description": "Medical Representative full name" },
+        "assignedEmail": { "type": "string", "description": "Optional assigned MR email" },
+        "doctorName": { "type": "string", "description": "Doctor full name" },
+        "location": { "type": "string", "description": "Clinic location or town" },
+        "specialty": { "type": "string", "description": "Ayurvedic or clinical specialty" },
+        "phone": { "type": "string", "description": "Optional contact number" },
+        "totalVisits": { "type": "integer", "description": "Cumulative logged visits" },
+        "lastVisitDate": { "type": "string", "description": "Last visit ISO date YYYY-MM-DD" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["ownerUid", "mrId", "mrName", "doctorName", "location", "specialty", "totalVisits", "createdAt", "updatedAt"]
+    },
+    "DoctorVisit": {
+      "title": "DoctorVisit",
+      "description": "Individual doctor visit log entry with date, products detailed, and remarks.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Firebase Auth UID of creator/owner" },
+        "mrId": { "type": "string", "enum": ["mr_dayanand", "mr_suresh"], "description": "Medical Representative ID" },
+        "mrName": { "type": "string", "description": "Medical Representative full name" },
+        "assignedEmail": { "type": "string", "description": "Optional assigned MR email" },
+        "doctorId": { "type": "string", "description": "Referenced Doctor document ID" },
+        "doctorName": { "type": "string", "description": "Doctor full name" },
+        "visitDate": { "type": "string", "description": "ISO date YYYY-MM-DD" },
+        "remarks": { "type": "string", "description": "Call feedback and remarks" },
+        "productsDetailed": { "type": "string", "description": "Optional Ayurvedic products promoted" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["ownerUid", "mrId", "mrName", "doctorId", "doctorName", "visitDate", "remarks", "createdAt", "updatedAt"]
+    },
+    "PobOrder": {
+      "title": "PobOrder",
+      "description": "Product-wise POB entry with MRP, quantity, 20% discount calculation, and Main Stock deduction/reversal status.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Firebase Auth UID of creator/owner" },
+        "mrId": { "type": "string", "enum": ["mr_dayanand", "mr_suresh"], "description": "Medical Representative ID" },
+        "mrName": { "type": "string", "description": "Medical Representative full name" },
+        "assignedEmail": { "type": "string", "description": "Optional assigned MR email" },
+        "orderDate": { "type": "string", "description": "ISO date YYYY-MM-DD" },
+        "monthKey": { "type": "string", "description": "Month key YYYY-MM" },
+        "partyName": { "type": "string", "description": "Retailer, stockist, or clinic name" },
+        "items": { "type": "array", "description": "Bounded list of product line items" },
+        "totalGrossAmount": { "type": "number", "description": "Total gross MRP value" },
+        "discountPercent": { "type": "number", "description": "Standard discount percentage (20.0)" },
+        "totalDiscountAmount": { "type": "number", "description": "20% discount deduction" },
+        "totalNetAmount": { "type": "number", "description": "Net payable POB value after 20% discount" },
+        "status": { "type": "string", "enum": ["CONFIRMED", "CANCELLED"], "description": "Order confirmation or cancellation status" },
+        "stockDeducted": { "type": "boolean", "description": "True once Main Stock deduction has been applied transactionally" },
+        "stockReversed": { "type": "boolean", "description": "True once a cancelled order's stock deduction has been reversed" },
+        "cancelledReason": { "type": "string", "description": "Optional cancellation reason" },
+        "cancelledByUid": { "type": "string", "description": "UID of user who cancelled the order" },
+        "confirmedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of confirmation" },
+        "cancelledAt": { "type": "string", "format": "date-time", "description": "Server timestamp of cancellation" },
+        "remarks": { "type": "string", "description": "Optional order remarks" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["ownerUid", "mrId", "mrName", "orderDate", "monthKey", "partyName", "items", "totalGrossAmount", "discountPercent", "totalDiscountAmount", "totalNetAmount", "createdAt", "updatedAt"]
+    },
+    "MonthlyTarget": {
+      "title": "MonthlyTarget",
+      "description": "Monthly sales and POB targets assigned per MR by ASM Admin.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Firebase Auth UID of creator/owner" },
+        "mrId": { "type": "string", "enum": ["mr_dayanand", "mr_suresh"], "description": "Medical Representative ID" },
+        "mrName": { "type": "string", "description": "Medical Representative full name" },
+        "assignedEmail": { "type": "string", "description": "Optional assigned MR email" },
+        "monthKey": { "type": "string", "description": "Month key YYYY-MM" },
+        "secondarySalesTarget": { "type": "number", "description": "Monthly secondary sales target in INR" },
+        "pobTarget": { "type": "number", "description": "Monthly POB target in INR" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["ownerUid", "mrId", "mrName", "monthKey", "secondarySalesTarget", "pobTarget", "createdAt", "updatedAt"]
+    },
+    "ScannedPriceList": {
+      "title": "ScannedPriceList",
+      "description": "OCR/AI extracted product price list with latest status and revision history.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "mrId": { "type": "string", "enum": ["mr_dayanand", "mr_suresh"] },
+        "mrName": { "type": "string" },
+        "uploadedByName": { "type": "string" },
+        "uploadedByEmail": { "type": "string" },
+        "uploadDate": { "type": "string" },
+        "effectiveDate": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "title": { "type": "string" },
+        "sourceFileName": { "type": "string" },
+        "sourceMimeType": { "type": "string" },
+        "documentHash": { "type": "string" },
+        "isLatest": { "type": "boolean" },
+        "items": { "type": "array" },
+        "totalItems": { "type": "integer" },
+        "remarks": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "mrId", "mrName", "uploadedByName", "uploadedByEmail", "uploadDate", "effectiveDate", "monthKey", "title", "sourceFileName", "sourceMimeType", "documentHash", "isLatest", "items", "totalItems", "createdAt", "updatedAt"]
+    },
+    "ScannedStockStatement": {
+      "title": "ScannedStockStatement",
+      "description": "OCR/AI extracted product-wise stock statement supporting date comparison.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "mrId": { "type": "string", "enum": ["mr_dayanand", "mr_suresh"] },
+        "mrName": { "type": "string" },
+        "uploadedByName": { "type": "string" },
+        "uploadedByEmail": { "type": "string" },
+        "uploadDate": { "type": "string" },
+        "statementDate": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "stockistName": { "type": "string" },
+        "sourceFileName": { "type": "string" },
+        "sourceMimeType": { "type": "string" },
+        "documentHash": { "type": "string" },
+        "items": { "type": "array" },
+        "totalQuantity": { "type": "integer" },
+        "totalStockValue": { "type": "number" },
+        "remarks": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "mrId", "mrName", "uploadedByName", "uploadedByEmail", "uploadDate", "statementDate", "monthKey", "stockistName", "sourceFileName", "sourceMimeType", "documentHash", "items", "totalQuantity", "totalStockValue", "createdAt", "updatedAt"]
+    },
+    "ScannedOrderDocument": {
+      "title": "ScannedOrderDocument",
+      "description": "OCR/AI extracted order image or PDF linked atomically to a confirmed POB order.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "mrId": { "type": "string", "enum": ["mr_dayanand", "mr_suresh"] },
+        "mrName": { "type": "string" },
+        "uploadedByName": { "type": "string" },
+        "uploadedByEmail": { "type": "string" },
+        "uploadDate": { "type": "string" },
+        "orderDate": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "partyName": { "type": "string" },
+        "sourceFileName": { "type": "string" },
+        "sourceMimeType": { "type": "string" },
+        "documentHash": { "type": "string" },
+        "items": { "type": "array" },
+        "totalGrossAmount": { "type": "number" },
+        "totalDiscountAmount": { "type": "number" },
+        "totalNetAmount": { "type": "number" },
+        "linkedPobOrderId": { "type": "string" },
+        "remarks": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "mrId", "mrName", "uploadedByName", "uploadedByEmail", "uploadDate", "orderDate", "monthKey", "partyName", "sourceFileName", "sourceMimeType", "documentHash", "items", "totalGrossAmount", "totalDiscountAmount", "totalNetAmount", "linkedPobOrderId", "createdAt", "updatedAt"]
+    },
+    "MainStockItem": {
+      "title": "MainStockItem",
+      "description": "Centralized product-wise Main Stock record with opening stock, cumulative purchases, POB deductions, adjustments, and live available stock balance.",
+      "type": "object",
+      "properties": {
+        "productCode": { "type": "string", "description": "Sanitized product SKU identifier matching document ID" },
+        "productName": { "type": "string", "description": "Canonical Vaidyaratnam product name" },
+        "category": { "type": "string", "description": "Ayurvedic formulation category" },
+        "packSize": { "type": "string", "description": "Pack size such as 200ml or 500g" },
+        "openingStock": { "type": "integer", "description": "Opening stock units" },
+        "totalPurchasedQty": { "type": "integer", "description": "Cumulative approved purchase + free quantities" },
+        "totalPobDeductedQty": { "type": "integer", "description": "Net cumulative POB quantities deducted (adjusted on cancellation reversals)" },
+        "totalAdjustedQty": { "type": "integer", "description": "Cumulative signed month-end/manual adjustments" },
+        "availableStock": { "type": "integer", "description": "Current live available stock balance" },
+        "lowStockThreshold": { "type": "integer", "description": "Alert threshold below or at which product is flagged low stock" },
+        "unitMrp": { "type": "number", "description": "Unit MRP in INR" },
+        "unitPtr": { "type": "number", "description": "Unit PTR in INR" },
+        "lastTransactionId": { "type": "string", "description": "Most recent stock_ledger document ID" },
+        "lastTransactionType": { "type": "string", "enum": ["OPENING_STOCK", "COMPANY_PURCHASE", "POB_DEDUCTION", "POB_REVERSAL", "STOCK_ADJUSTMENT"] },
+        "lastReferenceId": { "type": "string", "description": "Related order, purchase bill, or reconciliation ID" },
+        "updatedByUid": { "type": "string", "description": "UID of actor performing the last stock update" },
+        "updatedByName": { "type": "string", "description": "Display name of last updater" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["productCode", "productName", "openingStock", "totalPurchasedQty", "totalPobDeductedQty", "totalAdjustedQty", "availableStock", "lowStockThreshold", "unitMrp", "unitPtr", "lastTransactionType", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "CompanyPurchaseBill": {
+      "title": "CompanyPurchaseBill",
+      "description": "Company purchase bill uploaded by ASM Admin (PDF/JPG/PNG) requiring Admin approval before updating Main Stock.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "uploadedByName": { "type": "string" },
+        "uploadedByEmail": { "type": "string" },
+        "uploadDate": { "type": "string" },
+        "billDate": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "sourceFileName": { "type": "string" },
+        "sourceMimeType": { "type": "string" },
+        "documentHash": { "type": "string" },
+        "items": { "type": "array" },
+        "totalPurchaseQty": { "type": "integer" },
+        "totalFreeQty": { "type": "integer" },
+        "totalQuantity": { "type": "integer" },
+        "totalAmount": { "type": "number" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING_APPROVAL", "APPROVED", "REJECTED"] },
+        "stockApplied": { "type": "boolean" },
+        "approvedByUid": { "type": "string" },
+        "approvedByName": { "type": "string" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "rejectedReason": { "type": "string" },
+        "remarks": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "uploadedByName", "uploadedByEmail", "uploadDate", "billDate", "monthKey", "supplierName", "invoiceNumber", "sourceFileName", "sourceMimeType", "documentHash", "items", "totalPurchaseQty", "totalFreeQty", "totalQuantity", "totalAmount", "approvalStatus", "stockApplied", "createdAt", "updatedAt"]
+    },
+    "StockReconciliation": {
+      "title": "StockReconciliation",
+      "description": "Month-end stock statement uploaded by ASM Admin comparing Physical/Statement stock with System Stock, requiring Admin approval before stock adjustment.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "uploadedByName": { "type": "string" },
+        "uploadedByEmail": { "type": "string" },
+        "uploadDate": { "type": "string" },
+        "statementDate": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "stockistName": { "type": "string" },
+        "sourceFileName": { "type": "string" },
+        "sourceMimeType": { "type": "string" },
+        "documentHash": { "type": "string" },
+        "items": { "type": "array" },
+        "matchedCount": { "type": "integer" },
+        "shortageCount": { "type": "integer" },
+        "excessCount": { "type": "integer" },
+        "totalNetDifference": { "type": "integer" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING_APPROVAL", "APPROVED", "REJECTED"] },
+        "stockAdjusted": { "type": "boolean" },
+        "approvedByUid": { "type": "string" },
+        "approvedByName": { "type": "string" },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "rejectedReason": { "type": "string" },
+        "remarks": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "uploadedByName", "uploadedByEmail", "uploadDate", "statementDate", "monthKey", "stockistName", "sourceFileName", "sourceMimeType", "documentHash", "items", "matchedCount", "shortageCount", "excessCount", "totalNetDifference", "approvalStatus", "stockAdjusted", "createdAt", "updatedAt"]
+    },
+    "StockLedgerEntry": {
+      "title": "StockLedgerEntry",
+      "description": "Immutable product-wise audit history of Opening Stock, Company Purchases, POB Deductions/Reversals, and Stock Adjustments.",
+      "type": "object",
+      "properties": {
+        "productCode": { "type": "string" },
+        "productName": { "type": "string" },
+        "transactionType": { "type": "string", "enum": ["OPENING_STOCK", "COMPANY_PURCHASE", "POB_DEDUCTION", "POB_REVERSAL", "STOCK_ADJUSTMENT"] },
+        "referenceId": { "type": "string" },
+        "referenceType": { "type": "string" },
+        "mrId": { "type": "string" },
+        "mrName": { "type": "string" },
+        "partyOrSupplierName": { "type": "string" },
+        "openingBalance": { "type": "integer" },
+        "quantityChange": { "type": "integer" },
+        "closingBalance": { "type": "integer" },
+        "freeQtyIncluded": { "type": "integer" },
+        "performedByUid": { "type": "string" },
+        "performedByName": { "type": "string" },
+        "transactionDate": { "type": "string" },
+        "monthKey": { "type": "string" },
+        "remarks": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productCode", "productName", "transactionType", "referenceId", "referenceType", "openingBalance", "quantityChange", "closingBalance", "freeQtyIncluded", "performedByUid", "performedByName", "transactionDate", "monthKey", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles for ASM Admin and Medical Representatives"
+    },
+    "/mr_accounts/{mrId}": {
+      "schema": { "$ref": "#/entities/MrAccountConfig" },
+      "description": "MR account email bindings, claimed UIDs, and default monthly targets"
+    },
+    "/daily_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/DailyReport" },
+      "description": "Daily reporting entries with route, calls, POB, and secondary sales"
+    },
+    "/doctors/{doctorId}": {
+      "schema": { "$ref": "#/entities/Doctor" },
+      "description": "Doctor CRM directory"
+    },
+    "/doctor_visits/{visitId}": {
+      "schema": { "$ref": "#/entities/DoctorVisit" },
+      "description": "Doctor visit history logs"
+    },
+    "/pob_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/PobOrder" },
+      "description": "Product-wise POB orders with 20% discount calculation and stock deduction tracking"
+    },
+    "/monthly_targets/{targetId}": {
+      "schema": { "$ref": "#/entities/MonthlyTarget" },
+      "description": "Monthly sales targets per MR"
+    },
+    "/scanned_price_lists/{listId}": {
+      "schema": { "$ref": "#/entities/ScannedPriceList" },
+      "description": "Scanned price lists with latest and historical versions"
+    },
+    "/scanned_stock_statements/{statementId}": {
+      "schema": { "$ref": "#/entities/ScannedStockStatement" },
+      "description": "Scanned stock statements for product stock visibility and date comparison"
+    },
+    "/scanned_order_documents/{scanOrderId}": {
+      "schema": { "$ref": "#/entities/ScannedOrderDocument" },
+      "description": "Scanned order images/PDFs linked atomically to POB orders"
+    },
+    "/main_stock/{productCode}": {
+      "schema": { "$ref": "#/entities/MainStockItem" },
+      "description": "Centralized product-wise Main Stock balances and cumulative movement counters"
+    },
+    "/company_purchase_bills/{billId}": {
+      "schema": { "$ref": "#/entities/CompanyPurchaseBill" },
+      "description": "ASM Admin uploaded company purchase bills with approval gating before Main Stock addition"
+    },
+    "/stock_reconciliations/{recId}": {
+      "schema": { "$ref": "#/entities/StockReconciliation" },
+      "description": "ASM Admin uploaded month-end physical vs system stock reconciliations requiring approval"
+    },
+    "/stock_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/StockLedgerEntry" },
+      "description": "Immutable product-wise inventory transaction ledger"
+    }
+  }
+}

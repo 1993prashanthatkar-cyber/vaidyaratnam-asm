@@ -1,0 +1,1014 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasVerifiedEmail() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email is string &&
+             request.auth.token.email.size() > 0;
+    }
+
+    function isBootstrappedAdmin() {
+      return hasVerifiedEmail() &&
+             request.auth.token.email.lower() == '1993prashanthatkar@gmail.com';
+    }
+
+    function isValidMrId(mrId) {
+      return mrId in ['mr_dayanand', 'mr_suresh'];
+    }
+
+    function otherMrId(mrId) {
+      return mrId == 'mr_dayanand' ? 'mr_suresh' : 'mr_dayanand';
+    }
+
+    function expectedDefaultTarget(mrId) {
+      return mrId == 'mr_dayanand' ? 300000 : 380000;
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidMonthKey(m) {
+      return m is string && m.size() == 7 && m.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function userDocPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(userDocPath(request.auth.uid));
+    }
+
+    function userProfile() {
+      return get(userDocPath(request.auth.uid)).data;
+    }
+
+    function mrAccountPath(mrId) {
+      return /databases/$(database)/documents/mr_accounts/$(mrId);
+    }
+
+    function hasMrAccount(mrId) {
+      return exists(mrAccountPath(mrId));
+    }
+
+    function mrAccountData(mrId) {
+      return get(mrAccountPath(mrId)).data;
+    }
+
+    function isSameVerifiedEmail(expectedEmail) {
+      return hasVerifiedEmail() &&
+             expectedEmail is string &&
+             expectedEmail.size() > 0 &&
+             request.auth.token.email.lower() == expectedEmail.lower();
+    }
+
+    // Allows an MR to operate on `mrId` only when:
+    // - No /mr_accounts/{mrId} binding exists yet (legacy/unconfigured bootstrap), OR
+    // - Assigned email is empty or matches caller's verified Google email, AND
+    // - Claimed UID is empty or matches caller's UID.
+    function isAuthorizedForMrSlot(mrId) {
+      return !hasMrAccount(mrId) ||
+             ((mrAccountData(mrId).assignedEmail == '' || isSameVerifiedEmail(mrAccountData(mrId).assignedEmail)) &&
+              (mrAccountData(mrId).claimedUid == '' || mrAccountData(mrId).claimedUid == request.auth.uid));
+    }
+
+    // Prevents one non-admin Google account from claiming or accessing both MR slots.
+    function doesNotOwnOtherMrSlot(mrId) {
+      return !hasMrAccount(otherMrId(mrId)) ||
+             (mrAccountData(otherMrId(mrId)).claimedUid != request.auth.uid &&
+              !isSameVerifiedEmail(mrAccountData(otherMrId(mrId)).assignedEmail));
+    }
+
+    function isActiveMrFor(mrId) {
+      return isSignedIn() &&
+             isValidMrId(mrId) &&
+             hasUserProfile() &&
+             userProfile().role == 'MR' &&
+             userProfile().mrId == mrId &&
+             isAuthorizedForMrSlot(mrId);
+    }
+
+    // 3. Entity Validators
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.email is string && data.email.size() >= 0 && data.email.size() <= 150 &&
+             data.role in ['ASM', 'MR'] &&
+             data.mrId in ['asm_prashant', 'mr_dayanand', 'mr_suresh'] &&
+             (!('territory' in data) || (data.territory is string && data.territory.size() <= 100)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMrAccountConfig(data) {
+      return isValidMrId(data.mrId) &&
+             data.mrName is string && data.mrName.size() >= 1 && data.mrName.size() <= 100 &&
+             (!('territory' in data) || (data.territory is string && data.territory.size() <= 100)) &&
+             data.assignedEmail is string && data.assignedEmail.size() <= 150 &&
+             data.assignedEmail.lower() != '1993prashanthatkar@gmail.com' &&
+             data.claimedUid is string && data.claimedUid.size() <= 128 &&
+             data.defaultMonthlyTarget is number && data.defaultMonthlyTarget >= 0 && data.defaultMonthlyTarget <= 50000000 &&
+             data.defaultPobTarget is number && data.defaultPobTarget >= 0 && data.defaultPobTarget <= 50000000 &&
+             (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyReport(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMrId(data.mrId) &&
+             data.mrName is string && data.mrName.size() >= 1 && data.mrName.size() <= 100 &&
+             (!('assignedEmail' in data) || (data.assignedEmail is string && data.assignedEmail.size() <= 150)) &&
+             isValidDateStr(data.reportDate) &&
+             isValidMonthKey(data.monthKey) &&
+             data.route is string && data.route.size() >= 1 && data.route.size() <= 200 &&
+             data.doctorCalls is int && data.doctorCalls >= 0 && data.doctorCalls <= 500 &&
+             data.retailCalls is int && data.retailCalls >= 0 && data.retailCalls <= 500 &&
+             data.pobAmount is number && data.pobAmount >= 0 && data.pobAmount <= 10000000 &&
+             data.secondarySales is number && data.secondarySales >= 0 && data.secondarySales <= 10000000 &&
+             (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 500)) &&
+             (!('stockistId' in data) || (data.stockistId is string && data.stockistId.size() <= 128)) &&
+             (!('stockistName' in data) || (data.stockistName is string && data.stockistName.size() <= 150)) &&
+             (!('financialYear' in data) || (data.financialYear is string && data.financialYear.size() <= 12)) &&
+             (!('productSales' in data) || (data.productSales is list && data.productSales.size() <= 50)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDoctor(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMrId(data.mrId) &&
+             data.mrName is string && data.mrName.size() >= 1 && data.mrName.size() <= 100 &&
+             (!('assignedEmail' in data) || (data.assignedEmail is string && data.assignedEmail.size() <= 150)) &&
+             data.doctorName is string && data.doctorName.size() >= 2 && data.doctorName.size() <= 120 &&
+             data.location is string && data.location.size() >= 2 && data.location.size() <= 150 &&
+             data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 100 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             data.totalVisits is int && data.totalVisits >= 0 && data.totalVisits <= 100000 &&
+             (!('lastVisitDate' in data) || data.lastVisitDate == '' || isValidDateStr(data.lastVisitDate)) &&
+             (!('clinicName' in data) || (data.clinicName is string && data.clinicName.size() <= 120)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 250)) &&
+             (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+             (!('area' in data) || (data.area is string && data.area.size() <= 80)) &&
+             (!('route' in data) || (data.route is string && data.route.size() <= 100)) &&
+             (!('gpsLat' in data) || (data.gpsLat is number && data.gpsLat >= -90 && data.gpsLat <= 90)) &&
+             (!('gpsLng' in data) || (data.gpsLng is number && data.gpsLng >= -180 && data.gpsLng <= 180)) &&
+             (!('approvalStatus' in data) || data.approvalStatus in ['PENDING_APPROVAL', 'APPROVED', 'REJECTED']) &&
+             (!('approvedByUid' in data) || (data.approvedByUid is string && data.approvedByUid.size() <= 128)) &&
+             (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 250)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDoctorVisit(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMrId(data.mrId) &&
+             data.mrName is string && data.mrName.size() >= 1 && data.mrName.size() <= 100 &&
+             (!('assignedEmail' in data) || (data.assignedEmail is string && data.assignedEmail.size() <= 150)) &&
+             isValidId(data.doctorId) &&
+             data.doctorName is string && data.doctorName.size() >= 1 && data.doctorName.size() <= 120 &&
+             isValidDateStr(data.visitDate) &&
+             data.remarks is string && data.remarks.size() >= 1 && data.remarks.size() <= 500 &&
+             (!('productsDetailed' in data) || (data.productsDetailed is string && data.productsDetailed.size() <= 300)) &&
+             (!('route' in data) || (data.route is string && data.route.size() <= 100)) &&
+             (!('checkInTime' in data) || (data.checkInTime is string && data.checkInTime.size() <= 20)) &&
+             (!('gpsLat' in data) || (data.gpsLat is number && data.gpsLat >= -90 && data.gpsLat <= 90)) &&
+             (!('gpsLng' in data) || (data.gpsLng is number && data.gpsLng >= -180 && data.gpsLng <= 180)) &&
+             (!('gpsAccuracyMeters' in data) || (data.gpsAccuracyMeters is number && data.gpsAccuracyMeters >= 0 && data.gpsAccuracyMeters <= 50000)) &&
+             (!('distanceFromDoctorMeters' in data) || (data.distanceFromDoctorMeters is number && data.distanceFromDoctorMeters >= -1 && data.distanceFromDoctorMeters <= 20000000)) &&
+             (!('verificationStatus' in data) || data.verificationStatus in ['VERIFIED_GPS', 'EXCEPTION_PENDING', 'EXCEPTION_APPROVED', 'EXCEPTION_REJECTED', 'LEGACY']) &&
+             (!('exceptionReason' in data) || (data.exceptionReason is string && data.exceptionReason.size() <= 300)) &&
+             (!('exceptionApprovedByUid' in data) || (data.exceptionApprovedByUid is string && data.exceptionApprovedByUid.size() <= 128)) &&
+             (!('month' in data) || data.month == '' || isValidMonthKey(data.month)) &&
+             (!('financialYear' in data) || (data.financialYear is string && data.financialYear.size() <= 12)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPobOrder(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMrId(data.mrId) &&
+             data.mrName is string && data.mrName.size() >= 1 && data.mrName.size() <= 100 &&
+             (!('assignedEmail' in data) || (data.assignedEmail is string && data.assignedEmail.size() <= 150)) &&
+             isValidDateStr(data.orderDate) &&
+             isValidMonthKey(data.monthKey) &&
+             data.partyName is string && data.partyName.size() >= 2 && data.partyName.size() <= 150 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 30 &&
+             data.items[0] is map &&
+             data.totalGrossAmount is number && data.totalGrossAmount >= 0 && data.totalGrossAmount <= 10000000 &&
+             data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 100 &&
+             data.totalDiscountAmount is number && data.totalDiscountAmount >= 0 && data.totalDiscountAmount <= 10000000 &&
+             data.totalNetAmount is number && data.totalNetAmount >= 0 && data.totalNetAmount <= 10000000 &&
+             (!('status' in data) || data.status in ['CONFIRMED', 'CANCELLED']) &&
+             (!('stockDeducted' in data) || data.stockDeducted is bool) &&
+             (!('stockReversed' in data) || data.stockReversed is bool) &&
+             (!('cancelledReason' in data) || (data.cancelledReason is string && data.cancelledReason.size() <= 300)) &&
+             (!('cancelledByUid' in data) || (data.cancelledByUid is string && data.cancelledByUid.size() <= 128)) &&
+             (!('confirmedAt' in data) || isValidTimestamp(data.confirmedAt)) &&
+             (!('cancelledAt' in data) || isValidTimestamp(data.cancelledAt)) &&
+             (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 500)) &&
+             (!('stockistId' in data) || (data.stockistId is string && data.stockistId.size() <= 128)) &&
+             (!('stockistName' in data) || (data.stockistName is string && data.stockistName.size() <= 150)) &&
+             (!('financialYear' in data) || (data.financialYear is string && data.financialYear.size() <= 12)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMonthlyTarget(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMrId(data.mrId) &&
+             data.mrName is string && data.mrName.size() >= 1 && data.mrName.size() <= 100 &&
+             (!('assignedEmail' in data) || (data.assignedEmail is string && data.assignedEmail.size() <= 150)) &&
+             isValidMonthKey(data.monthKey) &&
+             data.secondarySalesTarget is number && data.secondarySalesTarget >= 0 && data.secondarySalesTarget <= 50000000 &&
+             data.pobTarget is number && data.pobTarget >= 0 && data.pobTarget <= 50000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidScannerMetadata(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             isValidMrId(data.mrId) &&
+             data.mrName is string && data.mrName.size() >= 1 && data.mrName.size() <= 100 &&
+             data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 120 &&
+             data.uploadedByEmail is string && data.uploadedByEmail.size() <= 150 &&
+             isValidDateStr(data.uploadDate) &&
+             isValidMonthKey(data.monthKey) &&
+             data.sourceFileName is string && data.sourceFileName.size() >= 1 && data.sourceFileName.size() <= 200 &&
+             data.sourceMimeType is string && data.sourceMimeType.size() >= 1 && data.sourceMimeType.size() <= 100 &&
+             data.documentHash is string && data.documentHash.size() >= 16 && data.documentHash.size() <= 128 &&
+             (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidScannedPriceList(data) {
+      return isValidScannerMetadata(data) &&
+             isValidDateStr(data.effectiveDate) &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 150 &&
+             data.isLatest is bool &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+             data.items[0] is map &&
+             data.totalItems is int && data.totalItems >= 1 && data.totalItems <= 100;
+    }
+
+    function isValidScannedStockStatement(data) {
+      return isValidScannerMetadata(data) &&
+             isValidDateStr(data.statementDate) &&
+             data.stockistName is string && data.stockistName.size() >= 2 && data.stockistName.size() <= 150 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+             data.items[0] is map &&
+             data.totalQuantity is int && data.totalQuantity >= 0 && data.totalQuantity <= 10000000 &&
+             data.totalStockValue is number && data.totalStockValue >= 0 && data.totalStockValue <= 100000000;
+    }
+
+    function isValidScannedOrderDocument(data) {
+      return isValidScannerMetadata(data) &&
+             isValidDateStr(data.orderDate) &&
+             data.partyName is string && data.partyName.size() >= 2 && data.partyName.size() <= 150 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 30 &&
+             data.items[0] is map &&
+             data.totalGrossAmount is number && data.totalGrossAmount >= 0 && data.totalGrossAmount <= 10000000 &&
+             data.totalDiscountAmount is number && data.totalDiscountAmount >= 0 && data.totalDiscountAmount <= 10000000 &&
+             data.totalNetAmount is number && data.totalNetAmount >= 0 && data.totalNetAmount <= 10000000 &&
+             isValidId(data.linkedPobOrderId);
+    }
+
+    function isValidMainStockItem(data) {
+      return isValidId(data.productCode) && data.productCode.size() <= 40 &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+             (!('category' in data) || (data.category is string && data.category.size() <= 60)) &&
+             (!('packSize' in data) || (data.packSize is string && data.packSize.size() <= 40)) &&
+             data.openingStock is int && data.openingStock >= 0 && data.openingStock <= 10000000 &&
+             data.totalPurchasedQty is int && data.totalPurchasedQty >= 0 && data.totalPurchasedQty <= 10000000 &&
+             data.totalPobDeductedQty is int && data.totalPobDeductedQty >= 0 && data.totalPobDeductedQty <= 10000000 &&
+             data.totalAdjustedQty is int && data.totalAdjustedQty >= -10000000 && data.totalAdjustedQty <= 10000000 &&
+             data.availableStock is int && data.availableStock >= 0 && data.availableStock <= 10000000 &&
+             data.lowStockThreshold is int && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 1000000 &&
+             data.unitMrp is number && data.unitMrp >= 0 && data.unitMrp <= 1000000 &&
+             data.unitPtr is number && data.unitPtr >= 0 && data.unitPtr <= 1000000 &&
+             (!('lastTransactionId' in data) || (data.lastTransactionId is string && data.lastTransactionId.size() <= 128)) &&
+             data.lastTransactionType in ['OPENING_STOCK', 'COMPANY_PURCHASE', 'POB_DEDUCTION', 'POB_REVERSAL', 'STOCK_ADJUSTMENT'] &&
+             (!('lastReferenceId' in data) || (data.lastReferenceId is string && data.lastReferenceId.size() <= 128)) &&
+             data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+             (!('updatedByName' in data) || (data.updatedByName is string && data.updatedByName.size() <= 120)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCompanyPurchaseBill(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 120 &&
+             data.uploadedByEmail is string && data.uploadedByEmail.size() <= 150 &&
+             isValidDateStr(data.uploadDate) &&
+             isValidDateStr(data.billDate) &&
+             isValidMonthKey(data.monthKey) &&
+             data.supplierName is string && data.supplierName.size() >= 2 && data.supplierName.size() <= 150 &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 80 &&
+             data.sourceFileName is string && data.sourceFileName.size() >= 1 && data.sourceFileName.size() <= 200 &&
+             data.sourceMimeType is string && data.sourceMimeType.size() >= 1 && data.sourceMimeType.size() <= 100 &&
+             data.documentHash is string && data.documentHash.size() >= 16 && data.documentHash.size() <= 128 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+             data.items[0] is map &&
+             data.totalPurchaseQty is int && data.totalPurchaseQty >= 0 && data.totalPurchaseQty <= 10000000 &&
+             data.totalFreeQty is int && data.totalFreeQty >= 0 && data.totalFreeQty <= 10000000 &&
+             data.totalQuantity is int && data.totalQuantity >= 1 && data.totalQuantity <= 20000000 &&
+             data.totalQuantity == data.totalPurchaseQty + data.totalFreeQty &&
+             data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 100000000 &&
+             data.approvalStatus in ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'] &&
+             data.stockApplied is bool &&
+             (!('approvedByUid' in data) || (data.approvedByUid is string && data.approvedByUid.size() <= 128)) &&
+             (!('approvedByName' in data) || (data.approvedByName is string && data.approvedByName.size() <= 120)) &&
+             (!('approvedAt' in data) || isValidTimestamp(data.approvedAt)) &&
+             (!('rejectedReason' in data) || (data.rejectedReason is string && data.rejectedReason.size() <= 300)) &&
+             (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStockReconciliation(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.uploadedByName is string && data.uploadedByName.size() >= 1 && data.uploadedByName.size() <= 120 &&
+             data.uploadedByEmail is string && data.uploadedByEmail.size() <= 150 &&
+             isValidDateStr(data.uploadDate) &&
+             isValidDateStr(data.statementDate) &&
+             isValidMonthKey(data.monthKey) &&
+             data.stockistName is string && data.stockistName.size() >= 2 && data.stockistName.size() <= 150 &&
+             data.sourceFileName is string && data.sourceFileName.size() >= 1 && data.sourceFileName.size() <= 200 &&
+             data.sourceMimeType is string && data.sourceMimeType.size() >= 1 && data.sourceMimeType.size() <= 100 &&
+             data.documentHash is string && data.documentHash.size() >= 16 && data.documentHash.size() <= 128 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 100 &&
+             data.items[0] is map &&
+             data.matchedCount is int && data.matchedCount >= 0 && data.matchedCount <= 100 &&
+             data.shortageCount is int && data.shortageCount >= 0 && data.shortageCount <= 100 &&
+             data.excessCount is int && data.excessCount >= 0 && data.excessCount <= 100 &&
+             data.totalNetDifference is int && data.totalNetDifference >= -10000000 && data.totalNetDifference <= 10000000 &&
+             data.approvalStatus in ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'] &&
+             data.stockAdjusted is bool &&
+             (!('approvedByUid' in data) || (data.approvedByUid is string && data.approvedByUid.size() <= 128)) &&
+             (!('approvedByName' in data) || (data.approvedByName is string && data.approvedByName.size() <= 120)) &&
+             (!('approvedAt' in data) || isValidTimestamp(data.approvedAt)) &&
+             (!('rejectedReason' in data) || (data.rejectedReason is string && data.rejectedReason.size() <= 300)) &&
+             (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStockLedgerEntry(data) {
+      return isValidId(data.productCode) && data.productCode.size() <= 40 &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120 &&
+             data.transactionType in ['OPENING_STOCK', 'COMPANY_PURCHASE', 'POB_DEDUCTION', 'POB_REVERSAL', 'STOCK_ADJUSTMENT'] &&
+             data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 128 &&
+             data.referenceType is string && data.referenceType.size() >= 1 && data.referenceType.size() <= 40 &&
+             (!('mrId' in data) || data.mrId == '' || isValidMrId(data.mrId)) &&
+             (!('mrName' in data) || (data.mrName is string && data.mrName.size() <= 100)) &&
+             (!('partyOrSupplierName' in data) || (data.partyOrSupplierName is string && data.partyOrSupplierName.size() <= 150)) &&
+             data.openingBalance is int && data.openingBalance >= 0 && data.openingBalance <= 10000000 &&
+             data.quantityChange is int && data.quantityChange >= -10000000 && data.quantityChange <= 10000000 &&
+             data.closingBalance is int && data.closingBalance >= 0 && data.closingBalance <= 10000000 &&
+             data.closingBalance == data.openingBalance + data.quantityChange &&
+             data.freeQtyIncluded is int && data.freeQtyIncluded >= 0 && data.freeQtyIncluded <= 10000000 &&
+             data.performedByUid is string && data.performedByUid.size() >= 1 && data.performedByUid.size() <= 128 &&
+             data.performedByName is string && data.performedByName.size() >= 1 && data.performedByName.size() <= 120 &&
+             isValidDateStr(data.transactionDate) &&
+             isValidMonthKey(data.monthKey) &&
+             (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 500)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isBootstrappedAdmin() || request.auth.uid == userId);
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'name', 'email', 'role', 'mrId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'name', 'email', 'role', 'mrId', 'territory', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().role == 'MR' &&
+                         isValidMrId(incoming().mrId) &&
+                         isAuthorizedForMrSlot(incoming().mrId) &&
+                         doesNotOwnOtherMrSlot(incoming().mrId)));
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       (isBootstrappedAdmin() || request.auth.uid == userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().role == existing().role &&
+                         incoming().mrId == existing().mrId)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'role', 'mrId', 'territory', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && isBootstrappedAdmin();
+    }
+
+    match /mr_accounts/{mrId} {
+      allow get: if isSignedIn() && isValidMrId(mrId);
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidMrId(mrId) &&
+                       incoming().mrId == mrId &&
+                       incoming().keys().hasAll(['mrId', 'mrName', 'assignedEmail', 'claimedUid', 'defaultMonthlyTarget', 'defaultPobTarget', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['mrId', 'mrName', 'territory', 'assignedEmail', 'claimedUid', 'defaultMonthlyTarget', 'defaultPobTarget', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+                       isValidMrAccountConfig(incoming()) &&
+                       (isBootstrappedAdmin() ||
+                        (hasVerifiedEmail() &&
+                         incoming().assignedEmail.lower() == request.auth.token.email.lower() &&
+                         incoming().claimedUid == request.auth.uid &&
+                         incoming().defaultMonthlyTarget == expectedDefaultTarget(mrId) &&
+                         incoming().defaultPobTarget == 150000 &&
+                         doesNotOwnOtherMrSlot(mrId)));
+
+      allow update: if isSignedIn() &&
+                       isValidMrId(mrId) &&
+                       incoming().mrId == existing().mrId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidMrAccountConfig(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrName', 'territory', 'assignedEmail', 'claimedUid', 'defaultMonthlyTarget', 'defaultPobTarget', 'updatedByUid', 'updatedAt']) &&
+                       (isBootstrappedAdmin() ||
+                        (hasVerifiedEmail() &&
+                         incoming().assignedEmail.lower() == request.auth.token.email.lower() &&
+                         incoming().claimedUid == request.auth.uid &&
+                         incoming().defaultMonthlyTarget == existing().defaultMonthlyTarget &&
+                         incoming().defaultPobTarget == existing().defaultPobTarget &&
+                         doesNotOwnOtherMrSlot(mrId) &&
+                         ((existing().assignedEmail == '' && existing().claimedUid == '') ||
+                          (isSameVerifiedEmail(existing().assignedEmail) &&
+                           (existing().claimedUid == '' || existing().claimedUid == request.auth.uid)))));
+
+      allow delete: if isSignedIn() && isValidMrId(mrId) && isBootstrappedAdmin();
+    }
+
+    match /daily_reports/{reportId} {
+      allow get: if isSignedIn() &&
+                    isValidId(reportId) &&
+                    (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       isValidMrId(userProfile().mrId) &&
+                       isAuthorizedForMrSlot(userProfile().mrId) &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isValidDailyReport(incoming()) &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().ownerUid == request.auth.uid &&
+                         isActiveMrFor(incoming().mrId))) &&
+                       incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'assignedEmail', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'productSales', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isValidDailyReport(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isBootstrappedAdmin() ||
+                        (isActiveMrFor(existing().mrId) &&
+                         incoming().mrId == existing().mrId)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'assignedEmail', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'productSales', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+    }
+
+    match /doctors/{doctorId} {
+      allow get: if isSignedIn() &&
+                    isValidId(doctorId) &&
+                    (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       isValidMrId(userProfile().mrId) &&
+                       isAuthorizedForMrSlot(userProfile().mrId) &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidId(doctorId) &&
+                       isValidDoctor(incoming()) &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().ownerUid == request.auth.uid &&
+                         isActiveMrFor(incoming().mrId) &&
+                         (!('approvalStatus' in incoming()) || incoming().approvalStatus == 'PENDING_APPROVAL') &&
+                         (!('approvedByUid' in incoming()) || incoming().approvedByUid == ''))) &&
+                       incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'doctorName', 'location', 'specialty', 'totalVisits', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'assignedEmail', 'doctorName', 'location', 'specialty', 'phone', 'totalVisits', 'lastVisitDate', 'clinicName', 'address', 'city', 'area', 'route', 'gpsLat', 'gpsLng', 'approvalStatus', 'approvedByUid', 'rejectionReason', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(doctorId) &&
+                       isValidDoctor(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isBootstrappedAdmin() ||
+                        (isActiveMrFor(existing().mrId) &&
+                         incoming().mrId == existing().mrId &&
+                         (!('approvalStatus' in incoming()) || incoming().approvalStatus == existing().approvalStatus) &&
+                         (!('approvedByUid' in incoming()) || incoming().approvedByUid == existing().approvedByUid))) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'assignedEmail', 'doctorName', 'location', 'specialty', 'phone', 'totalVisits', 'lastVisitDate', 'clinicName', 'address', 'city', 'area', 'route', 'gpsLat', 'gpsLng', 'approvalStatus', 'approvedByUid', 'rejectionReason', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(doctorId) &&
+                       (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+    }
+
+    match /doctor_visits/{visitId} {
+      allow get: if isSignedIn() &&
+                    isValidId(visitId) &&
+                    (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       isValidMrId(userProfile().mrId) &&
+                       isAuthorizedForMrSlot(userProfile().mrId) &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidId(visitId) &&
+                       isValidDoctorVisit(incoming()) &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().ownerUid == request.auth.uid &&
+                         isActiveMrFor(incoming().mrId) &&
+                         (!('verificationStatus' in incoming()) || incoming().verificationStatus in ['VERIFIED_GPS', 'EXCEPTION_PENDING', 'LEGACY']) &&
+                         (!('exceptionApprovedByUid' in incoming()) || incoming().exceptionApprovedByUid == ''))) &&
+                       incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'doctorId', 'doctorName', 'visitDate', 'remarks', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'assignedEmail', 'doctorId', 'doctorName', 'visitDate', 'remarks', 'productsDetailed', 'route', 'checkInTime', 'gpsLat', 'gpsLng', 'gpsAccuracyMeters', 'distanceFromDoctorMeters', 'verificationStatus', 'exceptionReason', 'exceptionApprovedByUid', 'month', 'financialYear', 'createdAt', 'updatedAt']) &&
+                       exists(/databases/$(database)/documents/doctors/$(incoming().doctorId)) &&
+                       get(/databases/$(database)/documents/doctors/$(incoming().doctorId)).data.mrId == incoming().mrId;
+
+      allow update: if isSignedIn() &&
+                       isValidId(visitId) &&
+                       isValidDoctorVisit(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().doctorId == existing().doctorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isBootstrappedAdmin() ||
+                        (isActiveMrFor(existing().mrId) &&
+                         incoming().mrId == existing().mrId &&
+                         (!('verificationStatus' in incoming()) || incoming().verificationStatus == existing().verificationStatus) &&
+                         (!('exceptionApprovedByUid' in incoming()) || incoming().exceptionApprovedByUid == existing().exceptionApprovedByUid))) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'assignedEmail', 'doctorName', 'visitDate', 'remarks', 'productsDetailed', 'route', 'checkInTime', 'gpsLat', 'gpsLng', 'gpsAccuracyMeters', 'distanceFromDoctorMeters', 'verificationStatus', 'exceptionReason', 'exceptionApprovedByUid', 'month', 'financialYear', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(visitId) &&
+                       (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+    }
+
+    match /pob_orders/{orderId} {
+      allow get: if isSignedIn() &&
+                    isValidId(orderId) &&
+                    (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       isValidMrId(userProfile().mrId) &&
+                       isAuthorizedForMrSlot(userProfile().mrId) &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidPobOrder(incoming()) &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().ownerUid == request.auth.uid &&
+                         isActiveMrFor(incoming().mrId))) &&
+                       incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'orderDate', 'monthKey', 'partyName', 'items', 'totalGrossAmount', 'discountPercent', 'totalDiscountAmount', 'totalNetAmount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'assignedEmail', 'orderDate', 'monthKey', 'partyName', 'items', 'totalGrossAmount', 'discountPercent', 'totalDiscountAmount', 'totalNetAmount', 'status', 'stockDeducted', 'stockReversed', 'cancelledReason', 'cancelledByUid', 'confirmedAt', 'cancelledAt', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       isValidPobOrder(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isBootstrappedAdmin() ||
+                        (isActiveMrFor(existing().mrId) &&
+                         incoming().mrId == existing().mrId &&
+                         (!('status' in existing()) || existing().status != 'CANCELLED'))) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'assignedEmail', 'orderDate', 'monthKey', 'partyName', 'items', 'totalGrossAmount', 'discountPercent', 'totalDiscountAmount', 'totalNetAmount', 'status', 'stockDeducted', 'stockReversed', 'cancelledReason', 'cancelledByUid', 'confirmedAt', 'cancelledAt', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+    }
+
+    match /monthly_targets/{targetId} {
+      allow get: if isSignedIn() &&
+                    isValidId(targetId) &&
+                    (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       isValidMrId(userProfile().mrId) &&
+                       isAuthorizedForMrSlot(userProfile().mrId) &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidId(targetId) &&
+                       isBootstrappedAdmin() &&
+                       isValidMonthlyTarget(incoming()) &&
+                       incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'monthKey', 'secondarySalesTarget', 'pobTarget', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'assignedEmail', 'monthKey', 'secondarySalesTarget', 'pobTarget', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(targetId) &&
+                       isBootstrappedAdmin() &&
+                       isValidMonthlyTarget(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'assignedEmail', 'monthKey', 'secondarySalesTarget', 'pobTarget', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(targetId) && isBootstrappedAdmin();
+    }
+
+    match /scanned_price_lists/{listId} {
+      allow get: if isSignedIn() &&
+                    isValidId(listId) &&
+                    (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       isValidMrId(userProfile().mrId) &&
+                       isAuthorizedForMrSlot(userProfile().mrId) &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidId(listId) &&
+                       isValidScannedPriceList(incoming()) &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().ownerUid == request.auth.uid &&
+                         isActiveMrFor(incoming().mrId))) &&
+                       incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'effectiveDate', 'monthKey', 'title', 'sourceFileName', 'sourceMimeType', 'documentHash', 'isLatest', 'items', 'totalItems', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'effectiveDate', 'monthKey', 'title', 'sourceFileName', 'sourceMimeType', 'documentHash', 'isLatest', 'items', 'totalItems', 'remarks', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(listId) &&
+                       isValidScannedPriceList(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isBootstrappedAdmin() ||
+                        (isActiveMrFor(existing().mrId) &&
+                         incoming().mrId == existing().mrId)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'effectiveDate', 'monthKey', 'title', 'sourceFileName', 'sourceMimeType', 'documentHash', 'isLatest', 'items', 'totalItems', 'remarks', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(listId) &&
+                       (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+    }
+
+    match /scanned_stock_statements/{statementId} {
+      allow get: if isSignedIn() &&
+                    isValidId(statementId) &&
+                    (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       isValidMrId(userProfile().mrId) &&
+                       isAuthorizedForMrSlot(userProfile().mrId) &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidId(statementId) &&
+                       isValidScannedStockStatement(incoming()) &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().ownerUid == request.auth.uid &&
+                         isActiveMrFor(incoming().mrId))) &&
+                       incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'statementDate', 'monthKey', 'stockistName', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'totalQuantity', 'totalStockValue', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'statementDate', 'monthKey', 'stockistName', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'totalQuantity', 'totalStockValue', 'remarks', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(statementId) &&
+                       isValidScannedStockStatement(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isBootstrappedAdmin() ||
+                        (isActiveMrFor(existing().mrId) &&
+                         incoming().mrId == existing().mrId)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'statementDate', 'monthKey', 'stockistName', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'totalQuantity', 'totalStockValue', 'remarks', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(statementId) &&
+                       (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+    }
+
+    match /scanned_order_documents/{scanOrderId} {
+      allow get: if isSignedIn() &&
+                    isValidId(scanOrderId) &&
+                    (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       isValidMrId(userProfile().mrId) &&
+                       isAuthorizedForMrSlot(userProfile().mrId) &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidId(scanOrderId) &&
+                       isValidScannedOrderDocument(incoming()) &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().ownerUid == request.auth.uid &&
+                         isActiveMrFor(incoming().mrId))) &&
+                       incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'orderDate', 'monthKey', 'partyName', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'totalGrossAmount', 'totalDiscountAmount', 'totalNetAmount', 'linkedPobOrderId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'orderDate', 'monthKey', 'partyName', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'totalGrossAmount', 'totalDiscountAmount', 'totalNetAmount', 'linkedPobOrderId', 'remarks', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(scanOrderId) &&
+                       isValidScannedOrderDocument(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isBootstrappedAdmin() ||
+                        (isActiveMrFor(existing().mrId) &&
+                         incoming().mrId == existing().mrId)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'orderDate', 'monthKey', 'partyName', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'totalGrossAmount', 'totalDiscountAmount', 'totalNetAmount', 'linkedPobOrderId', 'remarks', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(scanOrderId) &&
+                       (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+    }
+
+    // 5. Inventory Management Collections
+    match /main_stock/{productCode} {
+      allow get, list: if isSignedIn() &&
+                          (isBootstrappedAdmin() ||
+                           (hasUserProfile() &&
+                            userProfile().role == 'MR' &&
+                            isValidMrId(userProfile().mrId) &&
+                            isAuthorizedForMrSlot(userProfile().mrId)));
+
+      allow create: if isSignedIn() &&
+                       isValidId(productCode) &&
+                       isBootstrappedAdmin() &&
+                       incoming().productCode == productCode &&
+                       incoming().keys().hasAll(['productCode', 'productName', 'openingStock', 'totalPurchasedQty', 'totalPobDeductedQty', 'totalAdjustedQty', 'availableStock', 'lowStockThreshold', 'unitMrp', 'unitPtr', 'lastTransactionType', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['productCode', 'productName', 'category', 'packSize', 'openingStock', 'totalPurchasedQty', 'totalPobDeductedQty', 'totalAdjustedQty', 'availableStock', 'lowStockThreshold', 'unitMrp', 'unitPtr', 'lastTransactionId', 'lastTransactionType', 'lastReferenceId', 'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt']) &&
+                       isValidMainStockItem(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(productCode) &&
+                       isValidMainStockItem(incoming()) &&
+                       incoming().productCode == existing().productCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isBootstrappedAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['productName', 'category', 'packSize', 'openingStock', 'totalPurchasedQty', 'totalPobDeductedQty', 'totalAdjustedQty', 'availableStock', 'lowStockThreshold', 'unitMrp', 'unitPtr', 'lastTransactionId', 'lastTransactionType', 'lastReferenceId', 'updatedByUid', 'updatedByName', 'updatedAt'])) ||
+                         (hasUserProfile() &&
+                          isActiveMrFor(userProfile().mrId) &&
+                          incoming().updatedByUid == request.auth.uid &&
+                          incoming().lastTransactionType in ['POB_DEDUCTION', 'POB_REVERSAL'] &&
+                          isValidId(incoming().lastTransactionId) &&
+                          isValidId(incoming().lastReferenceId) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['availableStock', 'totalPobDeductedQty', 'lastTransactionId', 'lastTransactionType', 'lastReferenceId', 'updatedByUid', 'updatedByName', 'updatedAt']) &&
+                          incoming().totalPobDeductedQty == existing().totalPobDeductedQty + (existing().availableStock - incoming().availableStock) &&
+                          existsAfter(/databases/$(database)/documents/stock_ledger/$(incoming().lastTransactionId)) &&
+                          existsAfter(/databases/$(database)/documents/pob_orders/$(incoming().lastReferenceId)) &&
+                          getAfter(/databases/$(database)/documents/pob_orders/$(incoming().lastReferenceId)).data.mrId == userProfile().mrId &&
+                          ((incoming().lastTransactionType == 'POB_DEDUCTION' &&
+                            incoming().availableStock < existing().availableStock &&
+                            getAfter(/databases/$(database)/documents/pob_orders/$(incoming().lastReferenceId)).data.status == 'CONFIRMED') ||
+                           (incoming().lastTransactionType == 'POB_REVERSAL' &&
+                            incoming().availableStock > existing().availableStock &&
+                            getAfter(/databases/$(database)/documents/pob_orders/$(incoming().lastReferenceId)).data.status in ['CONFIRMED', 'CANCELLED'])))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(productCode) && isBootstrappedAdmin();
+    }
+
+    match /company_purchase_bills/{billId} {
+      allow get, list: if isSignedIn() && isBootstrappedAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(billId) &&
+                       isBootstrappedAdmin() &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().approvalStatus == 'PENDING_APPROVAL' &&
+                       incoming().stockApplied == false &&
+                       incoming().keys().hasAll(['ownerUid', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'billDate', 'monthKey', 'supplierName', 'invoiceNumber', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'totalPurchaseQty', 'totalFreeQty', 'totalQuantity', 'totalAmount', 'approvalStatus', 'stockApplied', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'billDate', 'monthKey', 'supplierName', 'invoiceNumber', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'totalPurchaseQty', 'totalFreeQty', 'totalQuantity', 'totalAmount', 'approvalStatus', 'stockApplied', 'approvedByUid', 'approvedByName', 'approvedAt', 'rejectedReason', 'remarks', 'createdAt', 'updatedAt']) &&
+                       isValidCompanyPurchaseBill(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(billId) &&
+                       isBootstrappedAdmin() &&
+                       isValidCompanyPurchaseBill(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().documentHash == existing().documentHash &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().approvalStatus == 'PENDING_APPROVAL' &&
+                       incoming().approvalStatus in ['APPROVED', 'REJECTED'] &&
+                       ((incoming().approvalStatus == 'APPROVED' && incoming().stockApplied == true) ||
+                        (incoming().approvalStatus == 'REJECTED' && incoming().stockApplied == false)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'stockApplied', 'approvedByUid', 'approvedByName', 'approvedAt', 'rejectedReason', 'remarks', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(billId) &&
+                       isBootstrappedAdmin() &&
+                       existing().approvalStatus != 'APPROVED';
+    }
+
+    match /stock_reconciliations/{recId} {
+      allow get, list: if isSignedIn() && isBootstrappedAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(recId) &&
+                       isBootstrappedAdmin() &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().approvalStatus == 'PENDING_APPROVAL' &&
+                       incoming().stockAdjusted == false &&
+                       incoming().keys().hasAll(['ownerUid', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'statementDate', 'monthKey', 'stockistName', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'matchedCount', 'shortageCount', 'excessCount', 'totalNetDifference', 'approvalStatus', 'stockAdjusted', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'uploadedByName', 'uploadedByEmail', 'uploadDate', 'statementDate', 'monthKey', 'stockistName', 'sourceFileName', 'sourceMimeType', 'documentHash', 'items', 'matchedCount', 'shortageCount', 'excessCount', 'totalNetDifference', 'approvalStatus', 'stockAdjusted', 'approvedByUid', 'approvedByName', 'approvedAt', 'rejectedReason', 'remarks', 'createdAt', 'updatedAt']) &&
+                       isValidStockReconciliation(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(recId) &&
+                       isBootstrappedAdmin() &&
+                       isValidStockReconciliation(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().documentHash == existing().documentHash &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().approvalStatus == 'PENDING_APPROVAL' &&
+                       incoming().approvalStatus in ['APPROVED', 'REJECTED'] &&
+                       ((incoming().approvalStatus == 'APPROVED' && incoming().stockAdjusted == true) ||
+                        (incoming().approvalStatus == 'REJECTED' && incoming().stockAdjusted == false)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'stockAdjusted', 'approvedByUid', 'approvedByName', 'approvedAt', 'rejectedReason', 'remarks', 'updatedAt']);
+
+      allow delete: if isSignedIn() &&
+                       isValidId(recId) &&
+                       isBootstrappedAdmin() &&
+                       existing().approvalStatus != 'APPROVED';
+    }
+
+    match /stock_ledger/{entryId} {
+      allow get: if isSignedIn() &&
+                    isValidId(entryId) &&
+                    (isBootstrappedAdmin() ||
+                     (hasUserProfile() &&
+                      userProfile().role == 'MR' &&
+                      isValidMrId(userProfile().mrId) &&
+                      isAuthorizedForMrSlot(userProfile().mrId) &&
+                      ('mrId' in existing()) &&
+                      existing().mrId == userProfile().mrId));
+
+      allow list: if isSignedIn() &&
+                     (isBootstrappedAdmin() ||
+                      (hasUserProfile() &&
+                       userProfile().role == 'MR' &&
+                       isValidMrId(userProfile().mrId) &&
+                       isAuthorizedForMrSlot(userProfile().mrId) &&
+                       resource.data.mrId == userProfile().mrId));
+
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       isValidStockLedgerEntry(incoming()) &&
+                       incoming().keys().hasAll(['productCode', 'productName', 'transactionType', 'referenceId', 'referenceType', 'openingBalance', 'quantityChange', 'closingBalance', 'freeQtyIncluded', 'performedByUid', 'performedByName', 'transactionDate', 'monthKey', 'createdAt']) &&
+                       incoming().keys().hasOnly(['productCode', 'productName', 'transactionType', 'referenceId', 'referenceType', 'mrId', 'mrName', 'partyOrSupplierName', 'openingBalance', 'quantityChange', 'closingBalance', 'freeQtyIncluded', 'performedByUid', 'performedByName', 'transactionDate', 'monthKey', 'remarks', 'createdAt']) &&
+                       (isBootstrappedAdmin() ||
+                        (incoming().transactionType in ['POB_DEDUCTION', 'POB_REVERSAL'] &&
+                         incoming().performedByUid == request.auth.uid &&
+                         isActiveMrFor(incoming().mrId) &&
+                         isValidId(incoming().referenceId) &&
+                         existsAfter(/databases/$(database)/documents/pob_orders/$(incoming().referenceId)) &&
+                         getAfter(/databases/$(database)/documents/pob_orders/$(incoming().referenceId)).data.mrId == incoming().mrId &&
+                         existsAfter(/databases/$(database)/documents/main_stock/$(incoming().productCode))));
+
+      allow update, delete: if false;
+    }
+
+    // 6. Enterprise ASM & MR Management Collections
+    match /stockists/{stockistId} {
+      allow get: if isSignedIn() && isValidId(stockistId) && (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || (hasUserProfile() && userProfile().role == 'MR' && isValidMrId(userProfile().mrId) && isAuthorizedForMrSlot(userProfile().mrId) && resource.data.mrId == userProfile().mrId));
+      allow create: if isSignedIn() && isValidId(stockistId) &&
+                       isValidMrId(incoming().mrId) &&
+                       incoming().stockistName is string && incoming().stockistName.size() >= 2 && incoming().stockistName.size() <= 120 &&
+                       incoming().status in ['ACTIVE', 'INACTIVE'] &&
+                       (isBootstrappedAdmin() || (incoming().ownerUid == request.auth.uid && isActiveMrFor(incoming().mrId)));
+      allow update: if isSignedIn() && isValidId(stockistId) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       isValidMrId(incoming().mrId) &&
+                       incoming().stockistName is string && incoming().stockistName.size() >= 2 && incoming().stockistName.size() <= 120 &&
+                       incoming().status in ['ACTIVE', 'INACTIVE'] &&
+                       (isBootstrappedAdmin() || (isActiveMrFor(existing().mrId) && incoming().mrId == existing().mrId));
+      allow delete: if isSignedIn() && isValidId(stockistId) && isBootstrappedAdmin();
+    }
+
+    match /product_master/{variantId} {
+      allow get, list: if isSignedIn() && (isBootstrappedAdmin() || (hasUserProfile() && userProfile().role == 'MR' && isValidMrId(userProfile().mrId) && isAuthorizedForMrSlot(userProfile().mrId)));
+      allow create, update, delete: if isSignedIn() && isValidId(variantId) && isBootstrappedAdmin();
+    }
+
+    match /stockist_stocks/{stockId} {
+      allow get: if isSignedIn() && isValidId(stockId) && (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || (hasUserProfile() && userProfile().role == 'MR' && isValidMrId(userProfile().mrId) && isAuthorizedForMrSlot(userProfile().mrId) && resource.data.mrId == userProfile().mrId));
+      allow create: if isSignedIn() && isValidId(stockId) &&
+                       isValidMrId(incoming().mrId) &&
+                       isValidMonthKey(incoming().month) &&
+                       incoming().openingQty is int && incoming().openingQty >= 0 &&
+                       incoming().primaryPurchaseQty is int && incoming().primaryPurchaseQty >= 0 &&
+                       incoming().secondarySalesQty is int && incoming().secondarySalesQty >= 0 &&
+                       (isBootstrappedAdmin() || (incoming().ownerUid == request.auth.uid && isActiveMrFor(incoming().mrId)));
+      allow update: if isSignedIn() && isValidId(stockId) &&
+                       (isBootstrappedAdmin() || (isActiveMrFor(existing().mrId) && incoming().mrId == existing().mrId));
+      allow delete: if isSignedIn() && isValidId(stockId) && isBootstrappedAdmin();
+    }
+
+    match /primary_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || (hasUserProfile() && userProfile().role == 'MR' && isValidMrId(userProfile().mrId) && isAuthorizedForMrSlot(userProfile().mrId) && resource.data.mrId == userProfile().mrId));
+      allow create: if isSignedIn() && isValidId(orderId) &&
+                       isValidMrId(incoming().mrId) &&
+                       isValidDateStr(incoming().orderDate) &&
+                       isValidMonthKey(incoming().month) &&
+                       incoming().stockistId is string && incoming().stockistId.size() >= 1 &&
+                       incoming().items is list && incoming().items.size() >= 1 && incoming().items.size() <= 50 &&
+                       incoming().totalAmount is number && incoming().totalAmount >= 0 &&
+                       (isBootstrappedAdmin() || (incoming().ownerUid == request.auth.uid && isActiveMrFor(incoming().mrId)));
+      allow update: if isSignedIn() && isValidId(orderId) &&
+                       (isBootstrappedAdmin() || (isActiveMrFor(existing().mrId) && incoming().mrId == existing().mrId));
+      allow delete: if isSignedIn() && isValidId(orderId) && isBootstrappedAdmin();
+    }
+
+    match /tour_programmes/{programmeId} {
+      allow get: if isSignedIn() && isValidId(programmeId) && (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+      allow list: if isSignedIn() && (isBootstrappedAdmin() || (hasUserProfile() && userProfile().role == 'MR' && isValidMrId(userProfile().mrId) && isAuthorizedForMrSlot(userProfile().mrId) && resource.data.mrId == userProfile().mrId));
+      allow create: if isSignedIn() && isValidId(programmeId) &&
+                       isValidMrId(incoming().mrId) &&
+                       isValidMonthKey(incoming().month) &&
+                       incoming().approvalStatus in ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'] &&
+                       (isBootstrappedAdmin() || (incoming().ownerUid == request.auth.uid && isActiveMrFor(incoming().mrId) && incoming().approvalStatus == 'PENDING_APPROVAL' && (!('approvedByUid' in incoming()) || incoming().approvedByUid == '')));
+      allow update: if isSignedIn() && isValidId(programmeId) &&
+                       (isBootstrappedAdmin() || (isActiveMrFor(existing().mrId) && incoming().mrId == existing().mrId && incoming().approvalStatus == existing().approvalStatus && incoming().approvedByUid == existing().approvedByUid));
+      allow delete: if isSignedIn() && isValidId(programmeId) && (isBootstrappedAdmin() || (isActiveMrFor(existing().mrId) && existing().approvalStatus == 'PENDING_APPROVAL'));
+    }
+
+    match /app_settings/{settingId} {
+      allow get, list: if isSignedIn() && (isBootstrappedAdmin() || (hasUserProfile() && userProfile().role == 'MR' && isValidMrId(userProfile().mrId) && isAuthorizedForMrSlot(userProfile().mrId)));
+      allow create, update, delete: if isSignedIn() && isValidId(settingId) && isBootstrappedAdmin();
+    }
+
+    match /app_releases/{releaseId} {
+      allow get, list: if isSignedIn() && (isBootstrappedAdmin() || (hasUserProfile() && userProfile().role == 'MR' && isValidMrId(userProfile().mrId) && isAuthorizedForMrSlot(userProfile().mrId)));
+      allow create, update: if isSignedIn() && isValidId(releaseId) &&
+                               isBootstrappedAdmin() &&
+                               incoming().appName is string && incoming().appName.size() >= 2 && incoming().appName.size() <= 80 &&
+                               incoming().versionName is string && incoming().versionName.matches('^[0-9]+\\.[0-9]+\\.[0-9]+$') &&
+                               incoming().buildNumber is int && incoming().buildNumber >= 1 &&
+                               incoming().apkFileName is string && incoming().apkFileName.matches('^Vaidyaratnam_ASM_v[0-9]+\\.[0-9]+\\.[0-9]+\\.apk$') &&
+                               incoming().storagePath is string && incoming().storagePath.matches('^apk_releases/Vaidyaratnam_ASM_v[0-9]+\\.[0-9]+\\.[0-9]+\\.apk$') &&
+                               incoming().downloadUrl is string && incoming().downloadUrl.matches('^https://.*') &&
+                               incoming().apkFileSizeBytes is int && incoming().apkFileSizeBytes > 0 && incoming().apkFileSizeBytes <= 157286400 &&
+                               incoming().sha256 is string && incoming().sha256.size() == 64 &&
+                               incoming().whatsNew is list && incoming().whatsNew.size() <= 30 &&
+                               isValidDateStr(incoming().lastUpdatedDate) &&
+                               incoming().isLatest is bool &&
+                               incoming().uploadedByUid == request.auth.uid;
+      allow delete: if isSignedIn() && isValidId(releaseId) && isBootstrappedAdmin();
+    }
+  }
+}

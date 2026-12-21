@@ -1,0 +1,36 @@
+{
+  "appName": "Vaidyaratnam ASM",
+  "versionName": "1.0.2",
+  "buildNumber": 2,
+  "lastUpdatedDate": "2026-12-21",
+  "apkFileName": "Vaidyaratnam_ASM_v1.0.2.apk",
+  "apkFileSizeBytes": 32281214,
+  "apkFileSizeDisplay": "30.8 MB",
+  "sha256": "593b332d571e226580fef20cd44866fabec209fef60b31614254f97671c00879",
+  "downloadUrl": "",
+  "whatsNew": [
+    "Redesigned Red & White Vaidyaratnam dashboard with 12 quick access tiles",
+    "MR-wise sales performance & Today/Weekly/Monthly analytics charts",
+    "Simplified single-button Download Latest App section with automatic versioning",
+    "Live download progress, SHA-256 verification, and install instructions"
+  ],
+  "isLatest": true,
+  "previousVersions": [
+    {
+      "appName": "Vaidyaratnam ASM",
+      "versionName": "1.0.1",
+      "buildNumber": 1,
+      "lastUpdatedDate": "2026-12-20",
+      "apkFileName": "Vaidyaratnam_ASM_v1.0.1.apk",
+      "apkFileSizeBytes": 31961410,
+      "apkFileSizeDisplay": "30.5 MB",
+      "sha256": "27bc9cacc747173d8e12e251085d1b23337e2badfd23a40de9d5fd2d25da8ffc",
+      "downloadUrl": "",
+      "whatsNew": [
+        "Redesigned Red & White dashboard",
+        "Purchase Bill PDF upload in MR Wise Stockist Management"
+      ],
+      "isLatest": false
+    }
+  ]
+}
