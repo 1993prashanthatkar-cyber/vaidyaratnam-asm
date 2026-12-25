@@ -49,7 +49,7 @@ jobs:
             echo "DIAGNOSTIC: File MISSING OR EMPTY"
           fi
           echo "===== DIAGNOSTIC END ====="
-          if [ ! -s app/google-services.json ]; then
+         if [ ! -s "$GITHUB_WORKSPACE/app/google-services.json" ]; then
             echo "::error::app/google-services.json is missing. Commit app/google-services.json or add the GOOGLE_SERVICES_JSON_BASE64 GitHub Actions secret."
             exit 1
           fi
