@@ -37,7 +37,18 @@ jobs:
             mv "$TMP_GS" app/google-services.json
             echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret."
           fi
-        
+                  echo "===== DIAGNOSTIC START ====="
+          pwd
+          git rev-parse --show-toplevel
+          git ls-files --stage -- app/google-services.json || true
+          ls -la app || true
+          if [ -s app/google-services.json ]; then
+            echo "DIAGNOSTIC: File EXISTS"
+            wc -c app/google-services.json
+          else
+            echo "DIAGNOSTIC: File MISSING OR EMPTY"
+          fi
+          echo "===== DIAGNOSTIC END ====="
           if [ ! -s app/google-services.json ]; then
             echo "::error::app/google-services.json is missing. Commit app/google-services.json or add the GOOGLE_SERVICES_JSON_BASE64 GitHub Actions secret."
             exit 1
