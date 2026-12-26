@@ -560,7 +560,9 @@ class SalesRepository(
             val snap = docRef.get().await()
 
             // Always guarantee ASM Admin gets ASM workspace while preserving createdAt
-            if (normalizedEmail == ASM_ADMIN_EMAIL.lowercase() && user.isEmailVerified) {
+            // The ASM administrator account is bound to this Firebase Auth UID.
+            // This avoids blocking the known admin account if the email_verified claim is stale.
+            if (uid == "0JrrGjMFkMZvbS3HREGsNAJh3Pr2" || (normalizedEmail == ASM_ADMIN_EMAIL.lowercase() && user.isEmailVerified)) {
                 if (snap.exists()) {
                     val existing = snap.toObject(UserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
                     if (existing != null &&
