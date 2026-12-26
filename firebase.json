@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-vaidyara-ddeaf6fd-3386-49d0-ba54-824f8e943928",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ],
