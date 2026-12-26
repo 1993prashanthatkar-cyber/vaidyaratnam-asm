@@ -550,6 +550,10 @@ class SalesRepository(
         try {
             val uid = requireUserId()
             val user = auth.currentUser!!
+            // Refresh the Firebase Auth user and ID token before Firestore authorization.
+            // This ensures the email_verified claim used by Firestore Rules is current.
+            user.reload().await()
+            user.getIdToken(true).await()
             val email = user.email.orEmpty().trim()
             val normalizedEmail = email.lowercase()
             val docRef = db.collection("users").document(uid)
