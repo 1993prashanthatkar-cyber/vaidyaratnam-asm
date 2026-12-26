@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "688869223998",
+    "project_id": "vaidyaratnam-asm",
+    "storage_bucket": "vaidyaratnam-asm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:688869223998:android:772d3fca80dc602d54ab6f",
+        "android_client_info": {
+          "package_name": "Com.vaidyaratnam.asmreporting"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgmvK8mJkUsXDOPyk3R9gSvNCJN6pCOhg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:688869223998:android:62573ae22823b01354ab6f",
+        "android_client_info": {
+          "package_name": "com.aistudio.vaidyaratnamasm.kqzmvp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgmvK8mJkUsXDOPyk3R9gSvNCJN6pCOhg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
