@@ -12,7 +12,12 @@
           "package_name": "Com.vaidyaratnam.asmreporting"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "688869223998-5hi6rn7f92idprn2for819qqrentrp4u.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCgmvK8mJkUsXDOPyk3R9gSvNCJN6pCOhg"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "688869223998-5hi6rn7f92idprn2for819qqrentrp4u.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     },
@@ -31,7 +41,28 @@
           "package_name": "com.aistudio.vaidyaratnamasm.kqzmvp"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "688869223998-923isrbdf9bg4fq45m3fqqr1g9a60fj9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.vaidyaratnamasm.kqzmvp",
+            "certificate_hash": "3b613ccd98ea3cf96b8a482dd1098da542cf688f"
+          }
+        },
+        {
+          "client_id": "688869223998-ujbhv20vgnko0hf4od925246c1soag71.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.vaidyaratnamasm.kqzmvp",
+            "certificate_hash": "723fa47dc4334d5dfd1da699d5a5115d92736bc1"
+          }
+        },
+        {
+          "client_id": "688869223998-5hi6rn7f92idprn2for819qqrentrp4u.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCgmvK8mJkUsXDOPyk3R9gSvNCJN6pCOhg"
@@ -39,7 +70,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "688869223998-5hi6rn7f92idprn2for819qqrentrp4u.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
