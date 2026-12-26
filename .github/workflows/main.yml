@@ -29,7 +29,7 @@ jobs:
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 --decode > "$TMP_GS"
             python3 - "$TMP_GS" <<'PY'
           import json, sys
-          data = json.load(open(sys.rgv[1], encoding="utf-8"))
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
           assert data.get("project_info", {}).get("project_id"), "Missing project_info.project_id"
           clients = data.get("client", [])
           assert clients, "Missing client entries"
