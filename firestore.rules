@@ -31,9 +31,11 @@ service cloud.firestore {
              request.auth.token.email.size() > 0;
     }
 
+    // Bootstrap the ASM administrator by the fixed Firebase Auth UID.
+    // UID binding avoids dependence on a Google email_verified claim that may be stale.
     function isBootstrappedAdmin() {
-      return hasVerifiedEmail() &&
-             request.auth.token.email.lower() == '1993prashanthatkar@gmail.com';
+      return isSignedIn() &&
+             request.auth.uid == '0JrrGjMFkMZvbS3HREGsNAJh3Pr2';
     }
 
     function isValidMrId(mrId) {
