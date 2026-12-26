@@ -18,8 +18,8 @@ private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store
 private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
-const val FIREBASE_PROJECT_ID = "gen-lang-client-0967000526"
-const val FIREBASE_ANDROID_APP_ID = "1:1021264881352:android:65492a2ba851ee9615a7fd"
+const val FIREBASE_PROJECT_ID = "vaidyaratnam-asm"
+const val FIREBASE_ANDROID_APP_ID = "1:688869223998:android:62573ae22823b01354ab6f"
 
 private val providerInstalled = AtomicBoolean(false)
 
