@@ -524,8 +524,8 @@ service cloud.firestore {
                             incoming().closedByUid == request.auth.uid &&
                             isValidTimestamp(incoming().closedAt))
                          ) &&
-                         incoming().reopenedByUid == existing().get('reopenedByUid', '') &&
-                         incoming().reopenedAt == existing().get('reopenedAt', null))) &&
+                         incoming().get('reopenedByUid', '') == existing().get('reopenedByUid', '') &&
+                         incoming().get('reopenedAt', null) == existing().get('reopenedAt', null))) &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'assignedEmail', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'productSales', 'status', 'closedByUid', 'closedAt', 'reopenedByUid', 'reopenedAt', 'updatedAt']);
 
       allow delete: if isSignedIn() &&
