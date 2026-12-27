@@ -281,7 +281,7 @@ class DailyReportSubmissionTest {
                     isSubmitting = isSubmitting,
                     openEditorSignal = openSignal,
                     onSelectMrFilter = viewModel::setMrFilter,
-                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, status, submissionKey, onError, onDone ->
+                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, selectedDoctorIds, status, submissionKey, onError, onDone ->
                         viewModel.saveDailyReport(
                             existingId = id,
                             mrStaff = mr,
@@ -292,6 +292,7 @@ class DailyReportSubmissionTest {
                             pobAmount = pob,
                             secondarySales = secSales,
                             remarks = remarks,
+                            selectedDoctorIds = selectedDoctorIds,
                             submissionKey = submissionKey,
                             status = status,
                             onError = onError,
@@ -374,7 +375,7 @@ class DailyReportSubmissionTest {
                     isSubmitting = isSubmitting,
                     openEditorSignal = 1,
                     onSelectMrFilter = viewModel::setMrFilter,
-                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, status, submissionKey, onError, onDone ->
+                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, selectedDoctorIds, status, submissionKey, onError, onDone ->
                         capturedSubmissionKey = submissionKey
                         viewModel.saveDailyReport(
                             existingId = id,
@@ -386,6 +387,7 @@ class DailyReportSubmissionTest {
                             pobAmount = pob,
                             secondarySales = secSales,
                             remarks = remarks,
+                            selectedDoctorIds = selectedDoctorIds,
                             submissionKey = submissionKey,
                             onError = onError,
                             onComplete = onDone
