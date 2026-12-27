@@ -77,6 +77,7 @@ import com.example.ui.components.formatInr
 import com.example.ui.components.rememberDebouncedClick
 import com.example.ui.components.rememberTapDebouncer
 import com.example.viewmodel.SalesViewModel
+import com.example.util.GpsLocationHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -108,6 +109,7 @@ fun DailyReportsScreen(
     onDeleteReport: (reportId: String, onError: () -> Unit, onComplete: () -> Unit) -> Unit,
     availableRoutes: List<String> = emptyList(),
     availableDoctors: List<Doctor> = emptyList(),
+    onLogDoctorVisitWithGps: ((Doctor, String, String, String, String, String, Double, Double, Double, Double, String, String, () -> Unit) -> Unit)? = null,
     modifier: Modifier = Modifier,
     onConsumeEditorSignal: () -> Unit = {}
 ) {
@@ -116,6 +118,7 @@ fun DailyReportsScreen(
     var showFormSheet by rememberSaveable { mutableStateOf(false) }
     var editingReport by remember { mutableStateOf<DailyReport?>(null) }
     var deleteCandidate by remember { mutableStateOf<DailyReport?>(null) }
+    var doctorForGpsCheckIn by remember { mutableStateOf<Doctor?>(null) }
     val screenDebouncer = rememberTapDebouncer(debounceMillis = 450L)
 
     LaunchedEffect(openEditorSignal) {
@@ -284,6 +287,7 @@ fun DailyReportsScreen(
             existing = editingReport,
             availableRoutes = availableRoutes,
             availableDoctors = availableDoctors,
+            onStartGpsCheckIn = { doctorForGpsCheckIn = it },
             isSubmitting = isSubmitting,
             onDismiss = {
                 if (!isSubmitting) {
@@ -308,6 +312,20 @@ fun DailyReportsScreen(
                     showFormSheet = false
                     editingReport = null
                 }
+            }
+        )
+    }
+
+    doctorForGpsCheckIn?.let { doctor ->
+        GpsDoctorCheckInDialog(
+            doctor = doctor,
+            geofenceRadiusMeters = GpsLocationHelper.DEFAULT_GEOFENCE_RADIUS_METERS,
+            onDismiss = { doctorForGpsCheckIn = null },
+            onSubmitVisit = { date, time, remarks, products, lat, lng, accuracy, distance, status, reason ->
+                onLogDoctorVisitWithGps?.invoke(
+                    doctor, date, time, doctor.route.ifBlank { doctor.area },
+                    remarks, products, lat, lng, accuracy, distance, status, reason
+                ) { doctorForGpsCheckIn = null }
             }
         )
     }
@@ -489,6 +507,7 @@ private fun DailyReportFormSheet(
     existing: DailyReport?,
     availableRoutes: List<String>,
     availableDoctors: List<Doctor>,
+    onStartGpsCheckIn: (Doctor) -> Unit,
     isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onSave: (
@@ -632,6 +651,13 @@ private fun DailyReportFormSheet(
                                     val clinic = doctor.clinicName.ifBlank { doctor.address }
                                     if (clinic.isNotBlank()) {
                                         Text(clinic, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Button(
+                                        onClick = { if (!isLocked) onStartGpsCheckIn(doctor) },
+                                        enabled = !isLocked,
+                                        modifier = Modifier.padding(top = 8.dp).testTag("daily_report_gps_checkin_${doctor.id}")
+                                    ) {
+                                        Text("GPS Check-In")
                                     }
                                 }
                             }
