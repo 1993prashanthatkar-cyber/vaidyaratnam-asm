@@ -208,11 +208,16 @@ data class PobLineItem(
     val productId: String = "",
     val packSizeId: String = "",
     val packSizeLabel: String = "",
-    val rate: Double = 0.0
+    val rate: Double = 0.0,
+    val paidQuantity: Long = -1L,
+    val freeQuantity: Long = 0L
 ) {
+    val billedQuantity: Long get() = if (paidQuantity >= 0L) paidQuantity else quantity
+    val stockQuantity: Long get() = if (paidQuantity >= 0L) paidQuantity + freeQuantity.coerceAtLeast(0L) else quantity
+
     fun resolvedUnitPtr(): Double = when {
         ptr > 0.0 -> ptr
-        quantity > 0L && netAmount > 0.0 -> netAmount / quantity.toDouble()
+        billedQuantity > 0L && netAmount > 0.0 -> netAmount / billedQuantity.toDouble()
         else -> mrp * (1.0 - POB_DISCOUNT_PERCENT / 100.0)
     }
 
@@ -224,19 +229,25 @@ data class PobLineItem(
             productCode: String = "",
             openingStockSnapshot: Long = 0L,
             remainingStockSnapshot: Long = 0L,
-            ptr: Double = 0.0
+            ptr: Double = 0.0,
+            paidQuantity: Int? = null,
+            freeQuantity: Int = 0
         ): PobLineItem {
-            val qty = quantity.coerceAtLeast(1)
+            val billedQty = (paidQuantity ?: quantity).coerceAtLeast(1)
+            val freeQty = freeQuantity.coerceAtLeast(0)
+            val qty = billedQty + freeQty
             val safeMrp = mrp.coerceAtLeast(0.0)
             val hasExplicitPtr = ptr > 0.0
             val effectivePtr = if (hasExplicitPtr) ptr else safeMrp * (1.0 - POB_DISCOUNT_PERCENT / 100.0)
-            val gross = qty * safeMrp
-            val net = if (hasExplicitPtr) qty * effectivePtr else gross * (1.0 - POB_DISCOUNT_PERCENT / 100.0)
+            val gross = billedQty * safeMrp
+            val net = if (hasExplicitPtr) billedQty * effectivePtr else gross * (1.0 - POB_DISCOUNT_PERCENT / 100.0)
             val discount = (gross - net).coerceAtLeast(0.0)
             return PobLineItem(
                 productCode = productCode,
                 productName = productName,
                 quantity = qty.toLong(),
+                paidQuantity = billedQty.toLong(),
+                freeQuantity = freeQty.toLong(),
                 mrp = safeMrp,
                 grossAmount = gross,
                 discountAmount = discount,
@@ -252,6 +263,8 @@ data class PobLineItem(
         if (productCode.isNotBlank()) put("productCode", productCode)
         put("productName", productName)
         put("quantity", quantity)
+        put("paidQuantity", billedQuantity)
+        put("freeQuantity", if (paidQuantity >= 0L) freeQuantity.coerceAtLeast(0L) else 0L)
         put("mrp", mrp)
         put("grossAmount", grossAmount)
         put("discountAmount", discountAmount)
