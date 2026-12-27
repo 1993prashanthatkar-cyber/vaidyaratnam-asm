@@ -778,6 +778,7 @@ private fun MainScaffold(
                                             remarks = remarks,
                                             submissionKey = submissionKey,
                                             status = status,
+                                            selectedDoctorIds = selectedDoctorIds,
                                             onError = onError,
                                             onComplete = onDone
                                         )
