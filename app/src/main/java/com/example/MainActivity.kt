@@ -785,6 +785,9 @@ private fun MainScaffold(
                                     onDeleteReport = { reportId, onError, onDone ->
                                         viewModel.deleteDailyReport(reportId, onError = onError, onComplete = onDone)
                                     },
+                                    onReopenReport = { reportId, onError, onDone ->
+                                        viewModel.reopenDailyReport(reportId, onError = onError, onComplete = onDone)
+                                    },
                                     onConsumeEditorSignal = { openReportEditorSignal = 0 }
                                 )
                             }
