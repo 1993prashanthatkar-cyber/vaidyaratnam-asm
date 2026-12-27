@@ -726,6 +726,23 @@ class SalesViewModel(
         }
     }
 
+    fun reopenDailyReport(
+        reportId: String,
+        onError: () -> Unit = {},
+        onComplete: () -> Unit = {}
+    ) {
+        launchSubmission("Reopening daily report...", submissionKey = "reopen_report_$reportId") {
+            val result = repository.reopenDailyReport(reportId)
+            result.onSuccess {
+                _feedbackMessage.value = "Daily report reopened for editing"
+                onComplete()
+            }.onFailure { error ->
+                _feedbackMessage.value = error.localizedMessage ?: "Failed to reopen daily report"
+                onError()
+            }
+        }
+    }
+
     fun deleteDailyReport(
         reportId: String,
         onError: () -> Unit = {},
