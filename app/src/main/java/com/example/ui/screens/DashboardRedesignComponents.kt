@@ -974,18 +974,13 @@ fun buildStandardQuickTiles(
 ): List<DashboardQuickTile> {
     val red = MaterialTheme.colorScheme.primary
     val redBg = MaterialTheme.colorScheme.primaryContainer
+    // Keep only the most frequently used actions here. Stockist workflows are grouped
+    // in the dedicated MR Wise Stockist Management card; Doctor Visits stay inside Doctor CRM.
     return listOf(
         DashboardQuickTile("daily_reporting", "Daily Reporting", Icons.AutoMirrored.Filled.Assignment, red, redBg, onClick = onOpenNewReport),
-        DashboardQuickTile("doctor_crm", "Doctor CRM", Icons.Filled.LocalHospital, VaidyaInfoBlue, VaidyaInfoContainer, onClick = onOpenDoctorCrm),
+        DashboardQuickTile("doctor_crm", "Doctor CRM", Icons.Filled.LocalHospital, VaidyaInfoBlue, VaidyaInfoContainer, badgeCount = overdueVisitsCount, onClick = onOpenDoctorCrm),
         DashboardQuickTile("pob_entry", "POB Entry", Icons.Filled.ShoppingBag, VaidyaSuccessGreen, VaidyaSuccessContainer, onClick = onOpenNewPob),
-        DashboardQuickTile("stockist_mgmt", "Stockist Mgmt", Icons.Filled.Store, red, redBg, onClick = { onOpenMrWiseStockistHubTab(0) }),
-        DashboardQuickTile("primary_purchase", "Primary Purchase", Icons.Filled.LocalShipping, VaidyaWarningAmber, VaidyaWarningContainer, onClick = onOpenPrimaryOrders),
-        DashboardQuickTile("stock_mgmt", "Stock Mgmt", Icons.Filled.Warehouse, VaidyaInfoBlue, VaidyaInfoContainer, onClick = onOpenStockistStock),
-        DashboardQuickTile("purchase_pdf_upload", "Purchase PDF", Icons.Filled.PictureAsPdf, red, redBg, onClick = { onOpenMrWiseStockistHubTab(2) }),
-        DashboardQuickTile("stock_statement", "Stock Statement", Icons.Filled.UploadFile, VaidyaSuccessGreen, VaidyaSuccessContainer, onClick = { onOpenMrWiseStockistHubTab(3) }),
         DashboardQuickTile("tour_program", "Tour Program", Icons.Filled.CalendarMonth, VaidyaWarningAmber, VaidyaWarningContainer, onClick = onOpenTourProgramme),
-        DashboardQuickTile("reports", "Reports", Icons.Filled.Description, red, redBg, onClick = onOpenReportsCenter),
-        DashboardQuickTile("product_analysis", "Moving / Non-Moving", Icons.Filled.TrendingUp, VaidyaInfoBlue, VaidyaInfoContainer, badgeCount = nonMovingCount, onClick = onOpenProductAnalysis),
-        DashboardQuickTile("doctor_visits", "Doctor Visits", Icons.Filled.MedicalServices, VaidyaSuccessGreen, VaidyaSuccessContainer, badgeCount = overdueVisitsCount, onClick = onOpenDoctorCrm)
+        DashboardQuickTile("reports", "Reports", Icons.Filled.Description, red, redBg, onClick = onOpenReportsCenter)
     )
 }
