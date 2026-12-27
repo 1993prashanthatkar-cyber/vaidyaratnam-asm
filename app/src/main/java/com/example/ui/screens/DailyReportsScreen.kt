@@ -680,20 +680,36 @@ private fun DailyReportFormSheet(
                     modifier = Modifier.fillMaxWidth().clickable(enabled = !isLocked) { routeMenuExpanded = true }
                         .testTag("daily_report_route_dropdown")
                 )
-                DropdownMenu(
-                    expanded = routeMenuExpanded,
-                    onDismissRequest = { routeMenuExpanded = false },
-                    modifier = Modifier.fillMaxWidth(0.85f)
-                ) {
-                    availableRoutes.forEach { routeOption ->
-                        DropdownMenuItem(
-                            text = { Text(routeOption) },
-                            onClick = {
-                                route = routeOption
-                                selectedDoctorIds = emptySet()
-                                routeMenuExpanded = false
+                if (routeMenuExpanded) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    ) {
+                        Column {
+                            if (availableRoutes.isEmpty()) {
+                                Text(
+                                    text = "No routes assigned. Please contact your ASM.",
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                availableRoutes.forEach { routeOption ->
+                                    Text(
+                                        text = routeOption,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(enabled = !isLocked) {
+                                                route = routeOption
+                                                selectedDoctorIds = emptySet()
+                                                routeMenuExpanded = false
+                                            }
+                                            .testTag("daily_report_route_option")
+                                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             }
-                        )
+                        }
                     }
                 }
             }
