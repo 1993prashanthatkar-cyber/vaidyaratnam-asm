@@ -119,6 +119,7 @@ data class DailyReport(
     val reportDate: String = "",
     val monthKey: String = "",
     val route: String = "",
+    val selectedDoctorIds: List<String> = emptyList(),
     val doctorCalls: Long = 0L,
     val retailCalls: Long = 0L,
     val pobAmount: Double = 0.0,
