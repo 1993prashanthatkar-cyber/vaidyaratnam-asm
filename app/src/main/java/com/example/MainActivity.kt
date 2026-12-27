@@ -748,6 +748,23 @@ private fun MainScaffold(
                                     availableDoctors = (doctorsState as? UiState.Success)?.data.orEmpty()
                                         .filter { doctor -> userProfile.role.equals("ASM", ignoreCase = true) || doctor.mrId == userProfile.mrId }
                                         .filter { it.isApproved },
+                                    onLogDoctorVisitWithGps = { doc, date, time, route, remarks, products, lat, lng, accuracy, distance, status, reason, done ->
+                                        viewModel.logDoctorVisitWithGps(
+                                            doctor = doc,
+                                            visitDate = date,
+                                            checkInTime = time,
+                                            route = route,
+                                            remarks = remarks,
+                                            productsDetailed = products,
+                                            gpsLat = lat,
+                                            gpsLng = lng,
+                                            gpsAccuracyMeters = accuracy,
+                                            distanceFromDoctorMeters = distance,
+                                            verificationStatus = status,
+                                            exceptionReason = reason,
+                                            onComplete = done
+                                        )
+                                    },
                                     onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, submissionKey, onError, onDone ->
                                         viewModel.saveDailyReport(
                                             existingId = id,
