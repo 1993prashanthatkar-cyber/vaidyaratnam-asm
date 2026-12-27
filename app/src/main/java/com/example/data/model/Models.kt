@@ -128,6 +128,11 @@ data class DailyReport(
     val stockistName: String = "",
     val financialYear: String = "",
     val productSales: List<DailySaleProductLine> = emptyList(),
+    val status: String = "DRAFT",
+    val closedByUid: String = "",
+    val closedAt: Timestamp? = null,
+    val reopenedByUid: String = "",
+    val reopenedAt: Timestamp? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
