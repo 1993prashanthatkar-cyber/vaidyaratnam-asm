@@ -302,6 +302,7 @@ class DailyReportSubmissionTest {
                     onDeleteReport = { reportId, onError, onDone ->
                         viewModel.deleteDailyReport(reportId, onError = onError, onComplete = onDone)
                     },
+                    availableRoutes = listOf("Kothrud - Karve Nagar - Warje"),
                     onConsumeEditorSignal = { openSignal = 0 }
                 )
             }
@@ -314,7 +315,8 @@ class DailyReportSubmissionTest {
         // Fill all Daily Report fields
         composeTestRule.onNodeWithTag("report_date_input").performTextClearance()
         composeTestRule.onNodeWithTag("report_date_input").performTextInput("2026-04-12")
-        composeTestRule.onNodeWithTag("report_route_input").performTextInput("Kothrud - Karve Nagar - Warje")
+        composeTestRule.onNodeWithTag("daily_report_route_dropdown").performClick()
+        composeTestRule.onNodeWithText("Kothrud - Karve Nagar - Warje").performClick()
         composeTestRule.onNodeWithTag("report_doctor_calls_input").performTextInput("12")
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
         composeTestRule.onNodeWithTag("report_pob_input").performTextInput("15000")
@@ -395,13 +397,15 @@ class DailyReportSubmissionTest {
                     },
                     onDeleteReport = { reportId, onError, onDone ->
                         viewModel.deleteDailyReport(reportId, onError = onError, onComplete = onDone)
-                    }
+                    },
+                    availableRoutes = listOf("Shivajinagar - Deccan")
                 )
             }
         }
 
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("report_route_input").performTextInput("Shivajinagar - Deccan")
+        composeTestRule.onNodeWithTag("daily_report_route_dropdown").performClick()
+        composeTestRule.onNodeWithText("Shivajinagar - Deccan").performClick()
         composeTestRule.onNodeWithTag("save_daily_report_button").performScrollTo()
         composeTestRule.onNodeWithTag("save_daily_report_button").performClick()
         composeTestRule.waitForIdle()
