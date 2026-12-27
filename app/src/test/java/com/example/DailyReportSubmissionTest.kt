@@ -110,7 +110,8 @@ private class FakeSalesGateway(
         secondarySales: Double,
         remarks: String,
         clientDocId: String?,
-        status: String
+        status: String,
+        selectedDoctorIds: List<String>
     ): Result<Unit> {
         saveDailyReportCallCount.incrementAndGet()
         capturedClientDocIds.add(clientDocId)
@@ -125,6 +126,7 @@ private class FakeSalesGateway(
             reportDate = reportDate,
             monthKey = reportDate.take(7),
             route = route,
+            selectedDoctorIds = selectedDoctorIds,
             doctorCalls = doctorCalls,
             retailCalls = retailCalls,
             pobAmount = pobAmount,
