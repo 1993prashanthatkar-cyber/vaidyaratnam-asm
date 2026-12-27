@@ -162,6 +162,11 @@ service cloud.firestore {
              (!('stockistName' in data) || (data.stockistName is string && data.stockistName.size() <= 150)) &&
              (!('financialYear' in data) || (data.financialYear is string && data.financialYear.size() <= 12)) &&
              (!('productSales' in data) || (data.productSales is list && data.productSales.size() <= 50)) &&
+             (!('status' in data) || data.status in ['DRAFT', 'CLOSED']) &&
+             (!('closedByUid' in data) || (data.closedByUid is string && data.closedByUid.size() <= 128)) &&
+             (!('closedAt' in data) || data.closedAt == null || isValidTimestamp(data.closedAt)) &&
+             (!('reopenedByUid' in data) || (data.reopenedByUid is string && data.reopenedByUid.size() <= 128)) &&
+             (!('reopenedAt' in data) || data.reopenedAt == null || isValidTimestamp(data.reopenedAt)) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
@@ -500,7 +505,7 @@ service cloud.firestore {
                         (incoming().ownerUid == request.auth.uid &&
                          isActiveMrFor(incoming().mrId))) &&
                        incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'assignedEmail', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'productSales', 'createdAt', 'updatedAt']);
+                       incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'assignedEmail', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'productSales', 'status', 'closedByUid', 'closedAt', 'reopenedByUid', 'reopenedAt', 'createdAt', 'updatedAt']);
 
       allow update: if isSignedIn() &&
                        isValidId(reportId) &&
@@ -509,8 +514,12 @@ service cloud.firestore {
                        incoming().createdAt == existing().createdAt &&
                        (isBootstrappedAdmin() ||
                         (isActiveMrFor(existing().mrId) &&
-                         incoming().mrId == existing().mrId)) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'assignedEmail', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'productSales', 'updatedAt']);
+                         incoming().mrId == existing().mrId &&
+                         incoming().status == 'DRAFT' &&
+                         (!('status' in existing()) || existing().status != 'CLOSED') &&
+                         incoming().closedByUid == '' &&
+                         incoming().closedAt == null)) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'assignedEmail', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'productSales', 'status', 'closedByUid', 'closedAt', 'reopenedByUid', 'reopenedAt', 'updatedAt']);
 
       allow delete: if isSignedIn() &&
                        isValidId(reportId) &&
