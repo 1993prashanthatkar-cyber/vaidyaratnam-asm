@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -567,6 +570,8 @@ private fun DailyReportFormSheet(
     }
     var reportDate by remember { mutableStateOf(existing?.reportDate ?: SalesViewModel.todayIso()) }
     var route by remember { mutableStateOf(existing?.route ?: "") }
+    var routeMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var selectedDoctorIds by rememberSaveable(existing?.id) { mutableStateOf(emptySet<String>()) }
     var doctorCalls by remember { mutableStateOf(existing?.doctorCalls?.toString() ?: "") }
     var retailCalls by remember { mutableStateOf(existing?.retailCalls?.toString() ?: "") }
     var pobAmount by remember { mutableStateOf(existing?.pobAmount?.toInt()?.toString() ?: "") }
@@ -657,18 +662,32 @@ private fun DailyReportFormSheet(
                     .testTag("report_date_input")
             )
 
-            if (availableRoutes.isNotEmpty()) {
-                Text("Select Route *", style = MaterialTheme.typography.labelMedium)
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Text("Select Route *", style = MaterialTheme.typography.labelMedium)
+            Box(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = route,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Select Route") },
+                    placeholder = { Text("Choose route") },
+                    enabled = !isLocked,
+                    trailingIcon = { Text("▼", modifier = Modifier.padding(end = 12.dp)) },
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = !isLocked) { routeMenuExpanded = true }
+                        .testTag("daily_report_route_dropdown")
+                )
+                DropdownMenu(
+                    expanded = routeMenuExpanded,
+                    onDismissRequest = { routeMenuExpanded = false },
+                    modifier = Modifier.fillMaxWidth(0.85f)
                 ) {
                     availableRoutes.forEach { routeOption ->
-                        FilterChip(
-                            selected = route.equals(routeOption, ignoreCase = true),
-                            onClick = { if (!isLocked) route = routeOption },
-                            enabled = !isLocked,
-                            label = { Text(routeOption) }
+                        DropdownMenuItem(
+                            text = { Text(routeOption) },
+                            onClick = {
+                                route = routeOption
+                                selectedDoctorIds = emptySet()
+                                routeMenuExpanded = false
+                            }
                         )
                     }
                 }
@@ -706,12 +725,27 @@ private fun DailyReportFormSheet(
                                     if (clinic.isNotBlank()) {
                                         Text(clinic, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
-                                    Button(
-                                        onClick = { if (!isLocked) onStartGpsCheckIn(doctor) },
-                                        enabled = !isLocked,
-                                        modifier = Modifier.padding(top = 8.dp).testTag("daily_report_gps_checkin_${doctor.id}")
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
-                                        Text("GPS Check-In")
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            androidx.compose.material3.Checkbox(
+                                                checked = doctor.id in selectedDoctorIds,
+                                                onCheckedChange = { checked ->
+                                                    selectedDoctorIds = if (checked) selectedDoctorIds + doctor.id else selectedDoctorIds - doctor.id
+                                                    doctorCalls = selectedDoctorIds.size.toString()
+                                                },
+                                                enabled = !isLocked
+                                            )
+                                            Text("Select for today's report")
+                                        }
+                                        Button(
+                                            onClick = { if (!isLocked) onStartGpsCheckIn(doctor) },
+                                            enabled = !isLocked && doctor.id in selectedDoctorIds,
+                                            modifier = Modifier.testTag("daily_report_gps_checkin_${doctor.id}")
+                                        ) { Text("Add Location") }
                                     }
                                 }
                             }
@@ -719,18 +753,6 @@ private fun DailyReportFormSheet(
                     }
                 }
             }
-
-            OutlinedTextField(
-                value = route,
-                onValueChange = { route = it },
-                label = { Text("Route Worked *") },
-                placeholder = { Text("e.g., Kothrud - Karve Nagar - Warje") },
-                enabled = !isLocked,
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("report_route_input")
-            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
