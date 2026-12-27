@@ -213,13 +213,20 @@ class InventoryRepositoryDelegate(
                     quantity = raw.quantity.toInt(),
                     mrp = raw.mrp,
                     productCode = sku,
-                    ptr = raw.ptr
+                    ptr = raw.ptr,
+                    paidQuantity = raw.billedQuantity.toInt(),
+                    freeQuantity = if (raw.paidQuantity >= 0L) raw.freeQuantity.toInt() else 0
+                ).copy(
+                    productId = raw.productId,
+                    packSizeId = raw.packSizeId,
+                    packSizeLabel = raw.packSizeLabel,
+                    rate = raw.rate
                 )
             }
 
             val newQtyBySku = linkedMapOf<String, Long>()
             resolvedInputs.forEach { item ->
-                newQtyBySku[item.productCode] = (newQtyBySku[item.productCode] ?: 0L) + item.quantity
+                newQtyBySku[item.productCode] = (newQtyBySku[item.productCode] ?: 0L) + item.stockQuantity
             }
 
             val editNonce = System.currentTimeMillis().toString()
@@ -246,7 +253,7 @@ class InventoryRepositoryDelegate(
                 if (existingOrder != null && existingOrder.stockDeducted && !existingOrder.stockReversed) {
                     existingOrder.items.forEach { oldItem ->
                         val sku = resolveSkuForPobItem(oldItem)
-                        oldQtyBySku[sku] = (oldQtyBySku[sku] ?: 0L) + oldItem.quantity.coerceAtLeast(0L)
+                        oldQtyBySku[sku] = (oldQtyBySku[sku] ?: 0L) + oldItem.stockQuantity.coerceAtLeast(0L)
                     }
                 }
 
