@@ -1019,7 +1019,6 @@ class SalesRepository(
                 docRef.set(payload).await()
             } else {
                 val docRef = db.collection("daily_reports").document(existingId)
-                val docRef = db.collection("daily_reports").document(existingId)
                 val current = docRef.get().await()
                 require(current.exists()) { "Daily report not found." }
                 require(!current.getString("status").equals("CLOSED", ignoreCase = true)) {
