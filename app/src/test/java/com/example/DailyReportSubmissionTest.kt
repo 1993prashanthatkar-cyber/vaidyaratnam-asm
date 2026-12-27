@@ -292,6 +292,7 @@ class DailyReportSubmissionTest {
                             remarks = remarks,
                             submissionKey = submissionKey,
                             status = status,
+                            status = status,
                             onError = onError,
                             onComplete = onDone
                         )
@@ -372,7 +373,7 @@ class DailyReportSubmissionTest {
                     isSubmitting = isSubmitting,
                     openEditorSignal = 1,
                     onSelectMrFilter = viewModel::setMrFilter,
-                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, submissionKey, onError, onDone ->
+                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, status, submissionKey, onError, onDone ->
                         capturedSubmissionKey = submissionKey
                         viewModel.saveDailyReport(
                             existingId = id,
