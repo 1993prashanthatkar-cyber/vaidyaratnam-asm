@@ -288,16 +288,20 @@ class InventoryRepositoryDelegate(
                     runningClosing[sku] = afterAvail
                 }
 
-                // Build enriched items with Opening & Remaining stock snapshots
+                // Build line-by-line stock snapshots. For repeated SKUs, each line
+                // must show the balance after that line, not the order's final balance.
+                val lineRunningBalance = runningOpening.toMutableMap()
                 val enrichedItems = resolvedInputs.map { item ->
                     val sku = item.productCode
                     val stock = existingStockItems[sku]
                     if (stock != null) {
                         val openingSnap = runningOpening[sku] ?: stock.availableStock
-                        val remainingSnap = runningClosing[sku] ?: stock.availableStock
+                        val beforeLine = lineRunningBalance[sku] ?: stock.availableStock
+                        val afterLine = beforeLine - item.stockQuantity
+                        lineRunningBalance[sku] = afterLine
                         item.copy(
                             openingStockSnapshot = openingSnap.coerceAtLeast(0L),
-                            remainingStockSnapshot = remainingSnap.coerceAtLeast(0L)
+                            remainingStockSnapshot = afterLine.coerceAtLeast(0L)
                         )
                     } else {
                         item
@@ -416,7 +420,14 @@ class InventoryRepositoryDelegate(
                             openingBalance = beforeAvail,
                             quantityChange = quantityChange,
                             closingBalance = afterAvail,
-                            freeQtyIncluded = 0L,
+                            // For a new order this is its free quantity; on edits it is
+                            // the absolute free-quantity movement associated with this SKU.
+                            freeQtyIncluded = kotlin.math.abs(
+                                (resolvedInputs.filter { it.productCode == sku }.sumOf { it.freeQuantity }) -
+                                    (existingOrder?.items.orEmpty()
+                                        .filter { resolveSkuForPobItem(it) == sku }
+                                        .sumOf { it.freeQuantity })
+                            ),
                             performedByUid = uid,
                             performedByName = actorName,
                             transactionDate = cleanDate,
