@@ -65,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.model.DailyReport
+import com.example.data.model.Doctor
 import com.example.data.model.MrFilterOption
 import com.example.data.model.MrStaff
 import com.example.data.model.UiState
@@ -106,6 +107,7 @@ fun DailyReportsScreen(
     ) -> Unit,
     onDeleteReport: (reportId: String, onError: () -> Unit, onComplete: () -> Unit) -> Unit,
     availableRoutes: List<String> = emptyList(),
+    availableDoctors: List<Doctor> = emptyList(),
     modifier: Modifier = Modifier,
     onConsumeEditorSignal: () -> Unit = {}
 ) {
@@ -281,6 +283,7 @@ fun DailyReportsScreen(
             },
             existing = editingReport,
             availableRoutes = availableRoutes,
+            availableDoctors = availableDoctors,
             isSubmitting = isSubmitting,
             onDismiss = {
                 if (!isSubmitting) {
@@ -485,6 +488,7 @@ private fun DailyReportFormSheet(
     defaultMr: MrStaff,
     existing: DailyReport?,
     availableRoutes: List<String>,
+    availableDoctors: List<Doctor>,
     isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onSave: (
@@ -593,6 +597,45 @@ private fun DailyReportFormSheet(
                             enabled = !isLocked,
                             label = { Text(routeOption) }
                         )
+                    }
+                }
+            }
+
+            val doctorsOnRoute = remember(availableDoctors, route, selectedMr) {
+                availableDoctors
+                    .filter { it.isApproved }
+                    .filter { it.mrId == selectedMr.id }
+                    .filter { route.isNotBlank() && (it.route.ifBlank { it.area }).equals(route, ignoreCase = true) }
+                    .sortedBy { it.doctorName.lowercase(Locale.getDefault()) }
+            }
+            if (route.isNotBlank()) {
+                Text(
+                    text = "Doctors on $route (${doctorsOnRoute.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (doctorsOnRoute.isEmpty()) {
+                    Text(
+                        text = "No approved CRM doctors are mapped to this route for ${selectedMr.displayName}.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        doctorsOnRoute.forEach { doctor ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    Text(doctor.doctorName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                    val clinic = doctor.clinicName.ifBlank { doctor.address }
+                                    if (clinic.isNotBlank()) {
+                                        Text(clinic, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
