@@ -90,7 +90,7 @@ private class PriceListFakeGateway(
     override fun observeDoctorVisits(isAdmin: Boolean, userMrId: String) = flowOf(emptyList<com.example.data.model.DoctorVisit>())
     override fun observePobOrders(isAdmin: Boolean, userMrId: String): Flow<List<PobOrder>> = pobFlow
     override fun observeMonthlyTargets(isAdmin: Boolean, userMrId: String) = flowOf(emptyList<com.example.data.model.MonthlyTarget>())
-    override suspend fun saveDailyReport(existingId: String?, mrStaff: MrStaff, reportDate: String, route: String, doctorCalls: Long, retailCalls: Long, pobAmount: Double, secondarySales: Double, remarks: String, clientDocId: String?) = Result.success(Unit)
+    override suspend fun saveDailyReport(existingId: String?, mrStaff: MrStaff, reportDate: String, route: String, doctorCalls: Long, retailCalls: Long, pobAmount: Double, secondarySales: Double, remarks: String, clientDocId: String?, status: String) = Result.success(Unit)
     override suspend fun deleteDailyReport(reportId: String) = Result.success(Unit)
     override suspend fun saveDoctor(existingId: String?, mrStaff: MrStaff, doctorName: String, location: String, specialty: String, phone: String, clientDocId: String?) = Result.success(Unit)
     override suspend fun deleteDoctor(doctorId: String) = Result.success(Unit)
