@@ -316,7 +316,16 @@ class DailyReportSubmissionTest {
         composeTestRule.onNodeWithTag("report_date_input").performTextClearance()
         composeTestRule.onNodeWithTag("report_date_input").performTextInput("2026-04-12")
         composeTestRule.onNodeWithTag("daily_report_route_dropdown").performClick()
-        composeTestRule.onNodeWithText("Kothrud - Karve Nagar - Warje").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(
+                "Kothrud - Karve Nagar - Warje",
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(
+            "Kothrud - Karve Nagar - Warje",
+            useUnmergedTree = true
+        ).performClick()
         composeTestRule.onNodeWithTag("report_doctor_calls_input").performTextInput("12")
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
         composeTestRule.onNodeWithTag("report_pob_input").performTextInput("15000")
@@ -405,7 +414,16 @@ class DailyReportSubmissionTest {
 
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("daily_report_route_dropdown").performClick()
-        composeTestRule.onNodeWithText("Shivajinagar - Deccan").performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(
+                "Shivajinagar - Deccan",
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(
+            "Shivajinagar - Deccan",
+            useUnmergedTree = true
+        ).performClick()
         composeTestRule.onNodeWithTag("save_daily_report_button").performScrollTo()
         composeTestRule.onNodeWithTag("save_daily_report_button").performClick()
         composeTestRule.waitForIdle()
