@@ -765,7 +765,7 @@ private fun MainScaffold(
                                             onComplete = done
                                         )
                                     },
-                                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, status, submissionKey, onError, onDone ->
+                                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, selectedDoctorIds, status, submissionKey, onError, onDone ->
                                         viewModel.saveDailyReport(
                                             existingId = id,
                                             mrStaff = mr,
