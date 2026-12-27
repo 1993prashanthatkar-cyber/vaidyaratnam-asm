@@ -102,6 +102,7 @@ fun DailyReportsScreen(
         pobAmount: Double,
         secondarySales: Double,
         remarks: String,
+        status: String,
         submissionKey: String,
         onError: () -> Unit,
         onComplete: () -> Unit
@@ -295,7 +296,7 @@ fun DailyReportsScreen(
                     editingReport = null
                 }
             },
-            onSave = { mr, date, route, docCalls, retCalls, pob, secSales, remarks, submissionKey, onError ->
+            onSave = { mr, date, route, docCalls, retCalls, pob, secSales, remarks, status, submissionKey, onError ->
                 onSaveReport(
                     editingReport?.id,
                     mr,
@@ -306,6 +307,7 @@ fun DailyReportsScreen(
                     pob,
                     secSales,
                     remarks,
+                    status,
                     submissionKey,
                     onError
                 ) {
@@ -519,6 +521,7 @@ private fun DailyReportFormSheet(
         pobAmount: Double,
         secondarySales: Double,
         remarks: String,
+        status: String,
         submissionKey: String,
         onError: () -> Unit
     ) -> Unit
@@ -545,6 +548,31 @@ private fun DailyReportFormSheet(
     var remarks by remember { mutableStateOf(existing?.remarks ?: "") }
     var showDatePicker by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
+
+    fun submitReport(status: String) {
+        if (localSubmitting) return
+        val cleanRoute = route.trim()
+        val cleanDate = reportDate.trim()
+        if (!cleanDate.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) {
+            validationError = "Please enter date in YYYY-MM-DD format."
+            return
+        }
+        if (cleanRoute.isEmpty()) {
+            validationError = "Route worked is required."
+            return
+        }
+        validationError = null
+        localSubmitting = true
+        focusManager.clearFocus(force = true)
+        onSave(
+            selectedMr, cleanDate, cleanRoute,
+            doctorCalls.toLongOrNull() ?: 0L,
+            retailCalls.toLongOrNull() ?: 0L,
+            pobAmount.toDoubleOrNull() ?: 0.0,
+            secondarySales.toDoubleOrNull() ?: 0.0,
+            remarks.trim(), status, submissionKey
+        ) { localSubmitting = false }
+    }
 
     ModalBottomSheet(
         onDismissRequest = { if (!isLocked) onDismiss() },
@@ -754,48 +782,25 @@ private fun DailyReportFormSheet(
             }
 
             Button(
-                onClick = rememberDebouncedClick(debounceMillis = 1000L, enabled = !isLocked) {
-                    if (localSubmitting) return@rememberDebouncedClick
-                    val cleanRoute = route.trim()
-                    val cleanDate = reportDate.trim()
-                    if (!cleanDate.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) {
-                        validationError = "Please enter date in YYYY-MM-DD format."
-                        return@rememberDebouncedClick
-                    }
-                    if (cleanRoute.isEmpty()) {
-                        validationError = "Route worked is required."
-                        return@rememberDebouncedClick
-                    }
-                    validationError = null
-                    localSubmitting = true
-                    focusManager.clearFocus(force = true)
-                    onSave(
-                        selectedMr,
-                        cleanDate,
-                        cleanRoute,
-                        doctorCalls.toLongOrNull() ?: 0L,
-                        retailCalls.toLongOrNull() ?: 0L,
-                        pobAmount.toDoubleOrNull() ?: 0.0,
-                        secondarySales.toDoubleOrNull() ?: 0.0,
-                        remarks.trim(),
-                        submissionKey,
-                        { localSubmitting = false }
-                    )
-                },
+                onClick = rememberDebouncedClick(debounceMillis = 1000L, enabled = !isLocked) { submitReport("DRAFT") },
                 enabled = !isLocked,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("save_daily_report_button")
+                modifier = Modifier.fillMaxWidth().height(52.dp).testTag("save_daily_report_button")
             ) {
                 if (isLocked) {
                     SavingButtonContent(
-                        label = if (existing == null) "Saving Report..." else "Updating Report...",
+                        label = if (existing == null) "Saving Draft..." else "Updating Draft...",
                         color = MaterialTheme.colorScheme.primary
                     )
                 } else {
-                    Text(if (existing == null) "Save Daily Report" else "Update Daily Report")
+                    Text("Save Draft")
                 }
+            }
+            Button(
+                onClick = rememberDebouncedClick(debounceMillis = 1000L, enabled = !isLocked) { submitReport("CLOSED") },
+                enabled = !isLocked,
+                modifier = Modifier.fillMaxWidth().height(52.dp).testTag("close_daily_report_button")
+            ) {
+                Text("Close Day / Submit Report")
             }
 
             Spacer(modifier = Modifier.height(18.dp))
