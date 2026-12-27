@@ -133,7 +133,8 @@ private class InMemoryInventoryGateway(
         pobAmount: Double,
         secondarySales: Double,
         remarks: String,
-        clientDocId: String?
+        clientDocId: String?,
+        status: String
     ): Result<Unit> = Result.success(Unit)
 
     override suspend fun deleteDailyReport(reportId: String): Result<Unit> = Result.success(Unit)
