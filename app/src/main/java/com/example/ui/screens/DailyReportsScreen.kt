@@ -573,7 +573,9 @@ private fun DailyReportFormSheet(
     var reportDate by remember { mutableStateOf(existing?.reportDate ?: SalesViewModel.todayIso()) }
     var route by remember { mutableStateOf(existing?.route ?: "") }
     var routeMenuExpanded by rememberSaveable { mutableStateOf(false) }
-    var selectedDoctorIds by rememberSaveable(existing?.id) { mutableStateOf(emptySet<String>()) }
+    var selectedDoctorIds by rememberSaveable(existing?.id) {
+        mutableStateOf(existing?.selectedDoctorIds?.toSet().orEmpty())
+    }
     var doctorCalls by remember { mutableStateOf(existing?.doctorCalls?.toString() ?: "") }
     var retailCalls by remember { mutableStateOf(existing?.retailCalls?.toString() ?: "") }
     var pobAmount by remember { mutableStateOf(existing?.pobAmount?.toInt()?.toString() ?: "") }
