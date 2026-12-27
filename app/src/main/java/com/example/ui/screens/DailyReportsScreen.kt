@@ -108,6 +108,7 @@ fun DailyReportsScreen(
         onComplete: () -> Unit
     ) -> Unit,
     onDeleteReport: (reportId: String, onError: () -> Unit, onComplete: () -> Unit) -> Unit,
+    onReopenReport: ((reportId: String, onError: () -> Unit, onComplete: () -> Unit) -> Unit)? = null,
     availableRoutes: List<String> = emptyList(),
     availableDoctors: List<Doctor> = emptyList(),
     onLogDoctorVisitWithGps: ((Doctor, String, String, String, String, String, Double, Double, Double, Double, String, String, () -> Unit) -> Unit)? = null,
@@ -237,6 +238,8 @@ fun DailyReportsScreen(
                                 DailyReportCard(
                                     report = report,
                                     isSubmitting = isSubmitting,
+                                    isAdmin = isAdmin,
+                                    onReopen = { onReopenReport?.invoke(report.id, {}, {}) },
                                     onEdit = rememberDebouncedClick(
                                         debouncer = screenDebouncer,
                                         enabled = !isSubmitting
@@ -384,6 +387,8 @@ fun DailyReportsScreen(
 private fun DailyReportCard(
     report: DailyReport,
     isSubmitting: Boolean,
+    isAdmin: Boolean,
+    onReopen: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -429,7 +434,7 @@ private fun DailyReportCard(
                 Row {
                     IconButton(
                         onClick = onEdit,
-                        enabled = !isSubmitting,
+                        enabled = !isSubmitting && !report.status.equals("CLOSED", ignoreCase = true),
                         modifier = Modifier.testTag("edit_report_${report.id}")
                     ) {
                         Icon(
@@ -440,7 +445,7 @@ private fun DailyReportCard(
                     }
                     IconButton(
                         onClick = onDelete,
-                        enabled = !isSubmitting,
+                        enabled = !isSubmitting && !report.status.equals("CLOSED", ignoreCase = true),
                         modifier = Modifier.testTag("delete_report_${report.id}")
                     ) {
                         Icon(
@@ -454,11 +459,32 @@ private fun DailyReportCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Text(
-                text = report.route,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = report.route,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Surface(
+                    color = if (report.status.equals("CLOSED", ignoreCase = true)) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = if (report.status.equals("CLOSED", ignoreCase = true)) "CLOSED" else "DRAFT",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+            if (isAdmin && report.status.equals("CLOSED", ignoreCase = true)) {
+                TextButton(onClick = onReopen, enabled = !isSubmitting, modifier = Modifier.testTag("reopen_report_${report.id}")) {
+                    Text("Reopen for Editing")
+                }
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
 
