@@ -166,7 +166,9 @@ class DashboardRedesignUiTest {
         composeRule.onNodeWithTag("summary_tile_pending").assertIsDisplayed()
         composeRule.onNodeWithTag("summary_tile_percentage").assertIsDisplayed()
 
-        // 3. All 12 Quick Access tiles trigger real callbacks
+        // 3. Current Quick Access tiles trigger their callbacks.
+        // Stockist workflows are grouped in the dedicated MR Wise Stockist card,
+        // and Doctor Visits are accessed through Doctor CRM.
         scroller.performScrollToNode(hasTestTag("dashboard_quick_access_grid"))
 
         fun tapTile(tag: String) {
@@ -178,25 +180,18 @@ class DashboardRedesignUiTest {
         tapTile("tile_daily_reporting")
         tapTile("tile_doctor_crm")
         tapTile("tile_pob_entry")
-        tapTile("tile_stockist_mgmt")
-        tapTile("tile_primary_purchase")
-        tapTile("tile_stock_mgmt")
-        tapTile("tile_purchase_pdf_upload")
-        tapTile("tile_stock_statement")
         tapTile("tile_tour_program")
         tapTile("tile_reports")
-        tapTile("tile_product_analysis")
-        tapTile("tile_doctor_visits")
 
         assertEquals(1, newReportClicks)
-        assertEquals(2, crmClicks)
+        assertEquals(1, crmClicks)
         assertEquals(1, pobClicks)
-        assertEquals(listOf(0, 2, 3), hubTabsOpened)
-        assertEquals(1, primaryClicks)
-        assertEquals(1, stockClicks)
+        assertTrue(hubTabsOpened.isEmpty())
+        assertEquals(0, primaryClicks)
+        assertEquals(0, stockClicks)
         assertEquals(1, tourClicks)
         assertEquals(1, reportsClicks)
-        assertEquals(1, analysisClicks)
+        assertEquals(0, analysisClicks)
 
         // 4. MR Wise Sales Dashboard shows both Dayanand Hatkar and Suresh Ghorpade
         scroller.performScrollToNode(hasTestTag("edit_target_mr_dayanand"))
