@@ -738,6 +738,13 @@ private fun MainScaffold(
                                     isSubmitting = isSubmitting,
                                     openEditorSignal = openReportEditorSignal,
                                     onSelectMrFilter = viewModel::setMrFilter,
+                                    availableRoutes = (doctorsState as? UiState.Success)?.data.orEmpty()
+                                        .filter { doctor -> userProfile.role.equals("ASM", ignoreCase = true) || doctor.mrId == userProfile.mrId }
+                                        .filter { it.isApproved }
+                                        .map { it.route.ifBlank { it.area } }
+                                        .filter { it.isNotBlank() }
+                                        .distinct()
+                                        .sorted(),
                                     onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, submissionKey, onError, onDone ->
                                         viewModel.saveDailyReport(
                                             existingId = id,
