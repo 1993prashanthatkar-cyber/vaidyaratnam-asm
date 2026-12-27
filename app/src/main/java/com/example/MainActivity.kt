@@ -745,6 +745,9 @@ private fun MainScaffold(
                                         .filter { it.isNotBlank() }
                                         .distinct()
                                         .sorted(),
+                                    availableDoctors = (doctorsState as? UiState.Success)?.data.orEmpty()
+                                        .filter { doctor -> userProfile.role.equals("ASM", ignoreCase = true) || doctor.mrId == userProfile.mrId }
+                                        .filter { it.isApproved },
                                     onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, submissionKey, onError, onDone ->
                                         viewModel.saveDailyReport(
                                             existingId = id,
