@@ -97,6 +97,7 @@ interface SalesGateway {
         status: String = "DRAFT"
     ): Result<Unit>
     suspend fun deleteDailyReport(reportId: String): Result<Unit>
+    suspend fun reopenDailyReport(reportId: String): Result<Unit>
     suspend fun saveDoctor(
         existingId: String?,
         mrStaff: MrStaff,
@@ -1061,6 +1062,37 @@ class SalesRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.DELETE, "daily_reports/$reportId")
+            Result.failure(e)
+        }
+
+    override suspend fun reopenDailyReport(reportId: String): Result<Unit> =
+        try {
+            val uid = requireUserId()
+            require(reportId.isNotBlank()) { "Report ID cannot be blank" }
+            val ref = db.collection("daily_reports").document(reportId)
+            db.runTransaction { tx ->
+                val snap = tx.get(ref)
+                require(snap.exists()) { "Daily report not found." }
+                require(snap.getString("status").equals("CLOSED", ignoreCase = true)) {
+                    "Only a closed report can be reopened."
+                }
+                tx.update(
+                    ref,
+                    mapOf(
+                        "status" to "DRAFT",
+                        "closedByUid" to "",
+                        "closedAt" to null,
+                        "reopenedByUid" to uid,
+                        "reopenedAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }.await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "daily_reports/$reportId")
             Result.failure(e)
         }
 
