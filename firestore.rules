@@ -515,10 +515,17 @@ service cloud.firestore {
                        (isBootstrappedAdmin() ||
                         (isActiveMrFor(existing().mrId) &&
                          incoming().mrId == existing().mrId &&
-                         incoming().status == 'DRAFT' &&
                          (!('status' in existing()) || existing().status != 'CLOSED') &&
-                         incoming().closedByUid == '' &&
-                         incoming().closedAt == null)) &&
+                         (
+                           (incoming().status == 'DRAFT' &&
+                            incoming().closedByUid == '' &&
+                            incoming().closedAt == null) ||
+                           (incoming().status == 'CLOSED' &&
+                            incoming().closedByUid == request.auth.uid &&
+                            isValidTimestamp(incoming().closedAt))
+                         ) &&
+                         incoming().reopenedByUid == existing().get('reopenedByUid', '') &&
+                         incoming().reopenedAt == existing().get('reopenedAt', null))) &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['mrId', 'mrName', 'assignedEmail', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'productSales', 'status', 'closedByUid', 'closedAt', 'reopenedByUid', 'reopenedAt', 'updatedAt']);
 
       allow delete: if isSignedIn() &&
