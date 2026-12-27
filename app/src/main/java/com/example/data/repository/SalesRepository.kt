@@ -93,7 +93,8 @@ interface SalesGateway {
         pobAmount: Double,
         secondarySales: Double,
         remarks: String,
-        clientDocId: String? = null
+        clientDocId: String? = null,
+        status: String = "DRAFT"
     ): Result<Unit>
     suspend fun deleteDailyReport(reportId: String): Result<Unit>
     suspend fun saveDoctor(
@@ -975,7 +976,8 @@ class SalesRepository(
         pobAmount: Double,
         secondarySales: Double,
         remarks: String,
-        clientDocId: String?
+        clientDocId: String?,
+        status: String
     ): Result<Unit> {
         val path = if (existingId.isNullOrBlank()) "daily_reports" else "daily_reports/$existingId"
         return try {
@@ -990,6 +992,8 @@ class SalesRepository(
             val safeRetCalls = retailCalls.coerceIn(0L, 500L)
             val safePob = pobAmount.coerceIn(0.0, 10_000_000.0)
             val safeSecSales = secondarySales.coerceIn(0.0, 10_000_000.0)
+            val cleanStatus = status.uppercase()
+            require(cleanStatus in setOf("DRAFT", "CLOSED")) { "Invalid daily report status." }
 
             if (existingId.isNullOrBlank()) {
                 val docRef = resolveNewDocRef("daily_reports", clientDocId)
@@ -1005,12 +1009,21 @@ class SalesRepository(
                     "pobAmount" to safePob,
                     "secondarySales" to safeSecSales,
                     "remarks" to cleanRemarks,
+                    "status" to cleanStatus,
+                    "closedByUid" to if (cleanStatus == "CLOSED") uid else "",
+                    "closedAt" to if (cleanStatus == "CLOSED") FieldValue.serverTimestamp() else null,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
                 docRef.set(payload).await()
             } else {
                 val docRef = db.collection("daily_reports").document(existingId)
+                val docRef = db.collection("daily_reports").document(existingId)
+                val current = docRef.get().await()
+                require(current.exists()) { "Daily report not found." }
+                require(!current.getString("status").equals("CLOSED", ignoreCase = true)) {
+                    "This day is closed. Ask ASM to reopen it before editing."
+                }
                 val updates = mapOf(
                     "mrId" to mrStaff.id,
                     "mrName" to mrStaff.displayName,
@@ -1022,6 +1035,9 @@ class SalesRepository(
                     "pobAmount" to safePob,
                     "secondarySales" to safeSecSales,
                     "remarks" to cleanRemarks,
+                    "status" to cleanStatus,
+                    "closedByUid" to if (cleanStatus == "CLOSED") uid else "",
+                    "closedAt" to if (cleanStatus == "CLOSED") FieldValue.serverTimestamp() else null,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
                 docRef.update(updates).await()
