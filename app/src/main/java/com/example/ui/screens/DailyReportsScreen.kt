@@ -105,6 +105,7 @@ fun DailyReportsScreen(
         onComplete: () -> Unit
     ) -> Unit,
     onDeleteReport: (reportId: String, onError: () -> Unit, onComplete: () -> Unit) -> Unit,
+    availableRoutes: List<String> = emptyList(),
     modifier: Modifier = Modifier,
     onConsumeEditorSignal: () -> Unit = {}
 ) {
@@ -279,6 +280,7 @@ fun DailyReportsScreen(
                 MrStaff.fromId(userProfile.mrId)
             },
             existing = editingReport,
+            availableRoutes = availableRoutes,
             isSubmitting = isSubmitting,
             onDismiss = {
                 if (!isSubmitting) {
@@ -482,6 +484,7 @@ private fun DailyReportFormSheet(
     isAdmin: Boolean,
     defaultMr: MrStaff,
     existing: DailyReport?,
+    availableRoutes: List<String>,
     isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onSave: (
@@ -576,6 +579,23 @@ private fun DailyReportFormSheet(
                     .fillMaxWidth()
                     .testTag("report_date_input")
             )
+
+            if (availableRoutes.isNotEmpty()) {
+                Text("Select Route *", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    availableRoutes.forEach { routeOption ->
+                        FilterChip(
+                            selected = route.equals(routeOption, ignoreCase = true),
+                            onClick = { if (!isLocked) route = routeOption },
+                            enabled = !isLocked,
+                            label = { Text(routeOption) }
+                        )
+                    }
+                }
+            }
 
             OutlinedTextField(
                 value = route,
