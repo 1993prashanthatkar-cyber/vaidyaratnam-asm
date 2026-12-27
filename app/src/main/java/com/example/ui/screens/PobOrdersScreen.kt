@@ -682,6 +682,7 @@ private fun PobOrderFormSheet(
     var selectedPackSizeId by remember { mutableStateOf("") }
     var selectedPackSizeLabel by remember { mutableStateOf("") }
     var qtyInput by remember { mutableStateOf("10") }
+    var freeQtyInput by remember { mutableStateOf("0") }
     var mrpInput by remember(effectiveCatalog) { mutableStateOf(initialProduct.mrp.toString()) }
     var ptrInput by remember(effectiveCatalog) {
         mutableStateOf(if (initialProduct.ptr > 0.0) initialProduct.ptr.toString() else "")
@@ -709,8 +710,10 @@ private fun PobOrderFormSheet(
     }.sumOf { it.quantity }
 
     val previewQty = qtyInput.toIntOrNull()?.coerceAtLeast(1) ?: 1
+    val previewFreeQty = freeQtyInput.toIntOrNull()?.coerceAtLeast(0) ?: 0
+    val previewStockQty = previewQty + previewFreeQty
     val effectiveAvailable = liveStockItem?.let { it.availableStock + existingOrderQtyForSku - alreadyAddedDraftQty }
-    val projectedBalance = effectiveAvailable?.minus(previewQty.toLong())
+    val projectedBalance = effectiveAvailable?.minus(previewStockQty.toLong())
     val previewMrp = mrpInput.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
     val previewPtr = ptrInput.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
     val previewLine = PobLineItem.calculate(
@@ -720,7 +723,9 @@ private fun PobOrderFormSheet(
         productCode = resolvedCode,
         openingStockSnapshot = liveStockItem?.openingStock ?: 0L,
         remainingStockSnapshot = (projectedBalance ?: 0L).coerceAtLeast(0L),
-        ptr = previewPtr
+        ptr = previewPtr,
+        paidQuantity = previewQty,
+        freeQuantity = previewFreeQty
     )
 
     val totalGross = lineItems.sumOf { it.grossAmount }
@@ -920,6 +925,15 @@ private fun PobOrderFormSheet(
                             modifier = Modifier.weight(0.8f)
                         )
                         OutlinedTextField(
+                            value = freeQtyInput,
+                            onValueChange = { freeQtyInput = it.filter(Char::isDigit) },
+                            label = { Text("Free Qty") },
+                            enabled = !isSubmitting,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(0.8f)
+                        )
+                        OutlinedTextField(
                             value = mrpInput,
                             onValueChange = { mrpInput = it.filter { c -> c.isDigit() || c == '.' } },
                             label = { Text("MRP (₹)") },
@@ -973,7 +987,7 @@ private fun PobOrderFormSheet(
                                         color = if (insufficient) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                     Text(
-                                        text = "POB Qty: $previewQty",
+                                        text = "Stock Qty: $previewStockQty",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (insufficient) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSecondaryContainer
                                     )
@@ -986,7 +1000,7 @@ private fun PobOrderFormSheet(
                                 }
                                 if (insufficient) {
                                     Text(
-                                        text = "Insufficient stock: Requested $previewQty exceeds available $effectiveAvailable.",
+                                        text = "Insufficient stock: Requested $previewStockQty (Paid + Free) exceeds available $effectiveAvailable.",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.error
                                     )
@@ -1034,13 +1048,14 @@ private fun PobOrderFormSheet(
                             val cleanProd = productNameInput.trim()
                             val qty = qtyInput.toIntOrNull() ?: 0
                             val mrp = mrpInput.toDoubleOrNull() ?: 0.0
+                            val freeQty = freeQtyInput.toIntOrNull()?.coerceAtLeast(0) ?: 0
                             val ptr = ptrInput.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
                             if (cleanProd.isEmpty() || qty <= 0 || mrp <= 0.0) {
                                 errorMsg = "Enter valid product name, quantity (>0), and MRP (>0)."
                                 return@rememberDebouncedClick
                             }
-                            if (liveStockItem != null && effectiveAvailable != null && qty.toLong() > effectiveAvailable) {
-                                errorMsg = "Insufficient stock for $cleanProd: Available $effectiveAvailable, Requested $qty."
+                            if (liveStockItem != null && effectiveAvailable != null && (qty + freeQty).toLong() > effectiveAvailable) {
+                                errorMsg = "Insufficient stock for $cleanProd: Available $effectiveAvailable, Requested " + (qty + freeQty) + " (Paid + Free)."
                                 return@rememberDebouncedClick
                             }
                             errorMsg = null
@@ -1051,8 +1066,10 @@ private fun PobOrderFormSheet(
                                     mrp = mrp,
                                     productCode = resolvedCode,
                                     openingStockSnapshot = liveStockItem?.openingStock ?: 0L,
-                                    remainingStockSnapshot = ((effectiveAvailable ?: 0L) - qty.toLong()).coerceAtLeast(0L),
-                                    ptr = ptr
+                                    remainingStockSnapshot = ((effectiveAvailable ?: 0L) - (qty + freeQty).toLong()).coerceAtLeast(0L),
+                                    ptr = ptr,
+                                    paidQuantity = qty,
+                                    freeQuantity = freeQty
                                 ).copy(
                                     productId = resolvedCode,
                                     packSizeId = selectedPackSizeId,
@@ -1093,7 +1110,7 @@ private fun PobOrderFormSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${item.productName} × ${item.quantity}",
+                                    text = "${item.productName} × ${item.billedQuantity} Paid + ${if (item.paidQuantity >= 0L) item.freeQuantity else 0L} Free",
                                     style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
