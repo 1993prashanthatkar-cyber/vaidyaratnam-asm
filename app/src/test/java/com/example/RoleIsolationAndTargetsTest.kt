@@ -104,7 +104,8 @@ private class InMemoryRoleAwareGateway(
         pobAmount: Double,
         secondarySales: Double,
         remarks: String,
-        clientDocId: String?
+        clientDocId: String?,
+        status: String
     ): Result<Unit> {
         val doc = DailyReport(
             id = existingId ?: clientDocId ?: "rep_${savedReports.size + 1}",
