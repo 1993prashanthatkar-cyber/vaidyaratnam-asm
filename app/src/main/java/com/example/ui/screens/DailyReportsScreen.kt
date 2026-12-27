@@ -552,6 +552,7 @@ private fun DailyReportFormSheet(
         pobAmount: Double,
         secondarySales: Double,
         remarks: String,
+        selectedDoctorIds: List<String>,
         status: String,
         submissionKey: String,
         onError: () -> Unit
