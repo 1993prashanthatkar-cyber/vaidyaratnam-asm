@@ -105,7 +105,8 @@ private class InMemoryRoleAwareGateway(
         secondarySales: Double,
         remarks: String,
         clientDocId: String?,
-        status: String
+        status: String,
+        selectedDoctorIds: List<String>
     ): Result<Unit> {
         val doc = DailyReport(
             id = existingId ?: clientDocId ?: "rep_${savedReports.size + 1}",
@@ -115,6 +116,7 @@ private class InMemoryRoleAwareGateway(
             reportDate = reportDate,
             monthKey = reportDate.take(7),
             route = route,
+            selectedDoctorIds = selectedDoctorIds,
             doctorCalls = doctorCalls,
             retailCalls = retailCalls,
             pobAmount = pobAmount,
