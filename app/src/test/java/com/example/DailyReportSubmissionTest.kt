@@ -292,7 +292,6 @@ class DailyReportSubmissionTest {
                             remarks = remarks,
                             submissionKey = submissionKey,
                             status = status,
-                            status = status,
                             onError = onError,
                             onComplete = onDone
                         )
