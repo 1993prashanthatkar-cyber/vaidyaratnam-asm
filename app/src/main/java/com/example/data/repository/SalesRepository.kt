@@ -94,7 +94,8 @@ interface SalesGateway {
         secondarySales: Double,
         remarks: String,
         clientDocId: String? = null,
-        status: String = "DRAFT"
+        status: String = "DRAFT",
+        selectedDoctorIds: List<String> = emptyList()
     ): Result<Unit>
     suspend fun deleteDailyReport(reportId: String): Result<Unit>
     suspend fun reopenDailyReport(reportId: String): Result<Unit> = Result.failure(UnsupportedOperationException("Reopen is not supported by this gateway."))
@@ -978,7 +979,8 @@ class SalesRepository(
         secondarySales: Double,
         remarks: String,
         clientDocId: String?,
-        status: String
+        status: String,
+        selectedDoctorIds: List<String>
     ): Result<Unit> {
         val path = if (existingId.isNullOrBlank()) "daily_reports" else "daily_reports/$existingId"
         return try {
@@ -1005,6 +1007,7 @@ class SalesRepository(
                     "reportDate" to cleanDate,
                     "monthKey" to monthKey,
                     "route" to cleanRoute,
+                    "selectedDoctorIds" to selectedDoctorIds.distinct().filter { it.isNotBlank() },
                     "doctorCalls" to safeDocCalls,
                     "retailCalls" to safeRetCalls,
                     "pobAmount" to safePob,
