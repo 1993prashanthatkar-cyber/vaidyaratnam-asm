@@ -97,7 +97,7 @@ interface SalesGateway {
         status: String = "DRAFT"
     ): Result<Unit>
     suspend fun deleteDailyReport(reportId: String): Result<Unit>
-    suspend fun reopenDailyReport(reportId: String): Result<Unit>
+    suspend fun reopenDailyReport(reportId: String): Result<Unit> = Result.failure(UnsupportedOperationException("Reopen is not supported by this gateway."))
     suspend fun saveDoctor(
         existingId: String?,
         mrStaff: MrStaff,
