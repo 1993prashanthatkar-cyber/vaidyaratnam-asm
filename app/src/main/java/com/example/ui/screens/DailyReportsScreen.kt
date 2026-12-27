@@ -105,6 +105,7 @@ fun DailyReportsScreen(
         pobAmount: Double,
         secondarySales: Double,
         remarks: String,
+        selectedDoctorIds: List<String>,
         status: String,
         submissionKey: String,
         onError: () -> Unit,
@@ -302,7 +303,7 @@ fun DailyReportsScreen(
                     editingReport = null
                 }
             },
-            onSave = { mr, date, route, docCalls, retCalls, pob, secSales, remarks, status, submissionKey, onError ->
+            onSave = { mr, date, route, docCalls, retCalls, pob, secSales, remarks, selectedDoctorIds, status, submissionKey, onError ->
                 onSaveReport(
                     editingReport?.id,
                     mr,
@@ -313,6 +314,7 @@ fun DailyReportsScreen(
                     pob,
                     secSales,
                     remarks,
+                    selectedDoctorIds,
                     status,
                     submissionKey,
                     onError
@@ -601,7 +603,7 @@ private fun DailyReportFormSheet(
             retailCalls.toLongOrNull() ?: 0L,
             pobAmount.toDoubleOrNull() ?: 0.0,
             secondarySales.toDoubleOrNull() ?: 0.0,
-            remarks.trim(), status, submissionKey
+            remarks.trim(), selectedDoctorIds.toList().sorted(), status, submissionKey
         ) { localSubmitting = false }
     }
 
