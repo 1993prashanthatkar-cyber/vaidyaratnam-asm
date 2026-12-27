@@ -503,7 +503,15 @@ service cloud.firestore {
                        isValidDailyReport(incoming()) &&
                        (isBootstrappedAdmin() ||
                         (incoming().ownerUid == request.auth.uid &&
-                         isActiveMrFor(incoming().mrId))) &&
+                         isActiveMrFor(incoming().mrId) &&
+                         (
+                           (incoming().status == 'DRAFT' &&
+                            incoming().closedByUid == '' &&
+                            incoming().closedAt == null) ||
+                           (incoming().status == 'CLOSED' &&
+                            incoming().closedByUid == request.auth.uid &&
+                            isValidTimestamp(incoming().closedAt))
+                         ))) &&
                        incoming().keys().hasAll(['ownerUid', 'mrId', 'mrName', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['ownerUid', 'mrId', 'mrName', 'assignedEmail', 'reportDate', 'monthKey', 'route', 'doctorCalls', 'retailCalls', 'pobAmount', 'secondarySales', 'remarks', 'stockistId', 'stockistName', 'financialYear', 'productSales', 'status', 'closedByUid', 'closedAt', 'reopenedByUid', 'reopenedAt', 'createdAt', 'updatedAt']);
 
@@ -530,7 +538,9 @@ service cloud.firestore {
 
       allow delete: if isSignedIn() &&
                        isValidId(reportId) &&
-                       (isBootstrappedAdmin() || isActiveMrFor(existing().mrId));
+                       (isBootstrappedAdmin() ||
+                        (isActiveMrFor(existing().mrId) &&
+                         (!('status' in existing()) || existing().status != 'CLOSED')));
     }
 
     match /doctors/{doctorId} {
