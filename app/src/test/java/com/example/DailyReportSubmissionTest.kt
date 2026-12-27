@@ -404,7 +404,7 @@ class DailyReportSubmissionTest {
 
         // Button must be disabled and show saving indicator while Firestore write is in flight
         composeTestRule.onNodeWithTag("save_daily_report_button").assertIsNotEnabled()
-        composeTestRule.onNodeWithText("Saving Report...").assertExists()
+        composeTestRule.onNodeWithText("Saving Draft...").assertExists()
 
         // Duplicate ViewModel call with same key while in flight must be ignored
         viewModel.saveDailyReport(
