@@ -695,11 +695,12 @@ class SalesViewModel(
         secondarySales: Double,
         remarks: String,
         submissionKey: String? = null,
+        status: String = "DRAFT",
         onError: () -> Unit = {},
         onComplete: () -> Unit = {}
     ) {
         val effectiveMr = resolveEffectiveMr(mrStaff)
-        val label = if (existingId == null) "Saving daily report..." else "Updating daily report..."
+        val label = if (status == "CLOSED") "Closing daily report..." else if (existingId == null) "Saving daily report..." else "Updating daily report..."
         launchSubmission(label, submissionKey) {
             val res = repository.saveDailyReport(
                 existingId = existingId,
@@ -711,11 +712,12 @@ class SalesViewModel(
                 pobAmount = pobAmount,
                 secondarySales = secondarySales,
                 remarks = remarks,
-                clientDocId = if (existingId == null) submissionKey else null
+                clientDocId = if (existingId == null) submissionKey else null,
+                status = status
             )
             res.onSuccess {
                 if (submissionKey != null) completedSubmissionKeys.add(submissionKey)
-                _feedbackMessage.value = if (existingId == null) "Daily report saved" else "Daily report updated"
+                _feedbackMessage.value = if (status == "CLOSED") "Daily report closed successfully" else if (existingId == null) "Daily report draft saved" else "Daily report draft updated"
                 onComplete()
             }.onFailure { err ->
                 _feedbackMessage.value = err.localizedMessage ?: "Failed to save daily report"
