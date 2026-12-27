@@ -115,10 +115,10 @@ jobs:
           print(f"Verified debug.keystore SHA-1 matches app/google-services.json ({ks_sha1}).")
           PY
 
-      - name: Generate Google Services resources and build Debug APK
+      - name: Run unit tests and build Debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:processDebugGoogleServices :app:assembleDebug
+          ./gradlew :app:processDebugGoogleServices :app:testDebugUnitTest :app:assembleDebug
 
       - name: Verify default_web_client_id generated and record APK checksum
         run: |
