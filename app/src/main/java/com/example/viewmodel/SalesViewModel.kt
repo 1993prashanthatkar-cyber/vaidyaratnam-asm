@@ -696,6 +696,7 @@ class SalesViewModel(
         remarks: String,
         submissionKey: String? = null,
         status: String = "DRAFT",
+        selectedDoctorIds: List<String> = emptyList(),
         onError: () -> Unit = {},
         onComplete: () -> Unit = {}
     ) {
@@ -713,7 +714,8 @@ class SalesViewModel(
                 secondarySales = secondarySales,
                 remarks = remarks,
                 clientDocId = if (existingId == null) submissionKey else null,
-                status = status
+                status = status,
+                selectedDoctorIds = selectedDoctorIds
             )
             res.onSuccess {
                 if (submissionKey != null) completedSubmissionKeys.add(submissionKey)
