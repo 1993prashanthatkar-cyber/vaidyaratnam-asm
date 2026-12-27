@@ -109,7 +109,8 @@ private class FakeSalesGateway(
         pobAmount: Double,
         secondarySales: Double,
         remarks: String,
-        clientDocId: String?
+        clientDocId: String?,
+        status: String
     ): Result<Unit> {
         saveDailyReportCallCount.incrementAndGet()
         capturedClientDocIds.add(clientDocId)
@@ -278,7 +279,7 @@ class DailyReportSubmissionTest {
                     isSubmitting = isSubmitting,
                     openEditorSignal = openSignal,
                     onSelectMrFilter = viewModel::setMrFilter,
-                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, submissionKey, onError, onDone ->
+                    onSaveReport = { id, mr, date, route, docCalls, retCalls, pob, secSales, remarks, status, submissionKey, onError, onDone ->
                         viewModel.saveDailyReport(
                             existingId = id,
                             mrStaff = mr,
@@ -290,6 +291,7 @@ class DailyReportSubmissionTest {
                             secondarySales = secSales,
                             remarks = remarks,
                             submissionKey = submissionKey,
+                            status = status,
                             onError = onError,
                             onComplete = onDone
                         )
