@@ -166,11 +166,10 @@ sealed class AppRoute(
 
     companion object {
         val navItems = listOf(Dashboard, Reports, DoctorCrm, PobOrders)
+        // Keep the More menu focused on standalone modules.
+        // Stockists, stock management and primary purchases are available inside MR Wise Stockist Management.
         val moreItems = listOf(
             MrWiseStockistHub,
-            Stockists,
-            StockistStock,
-            PrimaryOrders,
             ProductAnalysis,
             TourProgramme,
             ReportsCenter,
