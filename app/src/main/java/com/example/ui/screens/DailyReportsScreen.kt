@@ -62,6 +62,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -675,7 +677,15 @@ private fun DailyReportFormSheet(
                     placeholder = { Text("Choose route") },
                     enabled = !isLocked,
                     trailingIcon = { Text("▼", modifier = Modifier.padding(end = 12.dp)) },
-                    modifier = Modifier.fillMaxWidth().clickable(enabled = !isLocked) { routeMenuExpanded = true }
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !isLocked) { routeMenuExpanded = true }
+                        .semantics {
+                            onClick(label = "Select route") {
+                                if (!isLocked) routeMenuExpanded = true
+                                !isLocked
+                            }
+                        }
                         .testTag("daily_report_route_dropdown")
                 )
                 if (routeMenuExpanded) {
