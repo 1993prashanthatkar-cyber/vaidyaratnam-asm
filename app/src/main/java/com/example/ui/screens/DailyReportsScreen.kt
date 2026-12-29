@@ -782,6 +782,7 @@ private fun DailyReportFormSheet(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         androidx.compose.material3.Checkbox(
+                                            modifier = Modifier.testTag("daily_report_doctor_checkbox_${doctor.id}"),
                                             checked = doctor.id in selectedDoctorIds,
                                             onCheckedChange = { checked ->
                                                 selectedDoctorIds = if (checked) {
