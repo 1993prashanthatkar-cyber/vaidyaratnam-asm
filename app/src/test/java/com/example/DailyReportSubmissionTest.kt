@@ -329,8 +329,8 @@ class DailyReportSubmissionTest {
         ).performClick()
         composeTestRule.onNodeWithTag("report_doctor_calls_input").performTextInput("12")
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
-        composeTestRule.onNodeWithTag("report_pob_input").performTextInput("15000")
-        composeTestRule.onNodeWithTag("report_secondary_sales_input").performTextInput("42000")
+        // POB and Secondary Sales are intentionally managed in their own modules,
+        // not entered through Daily Reporting.
         composeTestRule.onNodeWithTag("report_remarks_input").performScrollTo()
         composeTestRule.onNodeWithTag("report_remarks_input").performTextInput("Strong demand for Dhanwantharam")
 
@@ -345,8 +345,8 @@ class DailyReportSubmissionTest {
         assertEquals("Kothrud - Karve Nagar - Warje", saved.route)
         assertEquals(12L, saved.doctorCalls)
         assertEquals(8L, saved.retailCalls)
-        assertEquals(15000.0, saved.pobAmount, 0.01)
-        assertEquals(42000.0, saved.secondarySales, 0.01)
+        assertEquals(0.0, saved.pobAmount, 0.01)
+        assertEquals(0.0, saved.secondarySales, 0.01)
         assertEquals("Strong demand for Dhanwantharam", saved.remarks)
 
         val clientDocId = gateway.capturedClientDocIds.single()
