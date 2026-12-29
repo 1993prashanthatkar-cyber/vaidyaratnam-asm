@@ -732,13 +732,13 @@ private fun DailyReportFormSheet(
                 val selectedDoctorNames = doctorsOnRoute
                     .filter { it.id in selectedDoctorIds }
                     .joinToString(", ") { it.doctorName }
-                Text("Doctor CRM *", style = MaterialTheme.typography.labelMedium)
+                Text("Doctor Calls *", style = MaterialTheme.typography.labelMedium)
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = selectedDoctorNames,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Select Doctors") },
+                        label = { Text("Doctor Calls - Select Doctors") },
                         placeholder = { Text("Choose doctors from $route") },
                         enabled = !isLocked,
                         trailingIcon = { Text("▼", modifier = Modifier.padding(end = 12.dp)) },
@@ -828,33 +828,17 @@ private fun DailyReportFormSheet(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedTextField(
-                    value = doctorCalls,
-                    onValueChange = { doctorCalls = it.filter(Char::isDigit) },
-                    label = { Text("Doctor Calls") },
-                    enabled = !isLocked,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("report_doctor_calls_input")
-                )
-                OutlinedTextField(
-                    value = retailCalls,
-                    onValueChange = { retailCalls = it.filter(Char::isDigit) },
-                    label = { Text("Retail Calls") },
-                    enabled = !isLocked,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("report_retail_calls_input")
-                )
-            }
+            OutlinedTextField(
+                value = retailCalls,
+                onValueChange = { retailCalls = it.filter(Char::isDigit) },
+                label = { Text("Retail Calls") },
+                enabled = !isLocked,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("report_retail_calls_input")
+            )
 
             OutlinedTextField(
                 value = remarks,
