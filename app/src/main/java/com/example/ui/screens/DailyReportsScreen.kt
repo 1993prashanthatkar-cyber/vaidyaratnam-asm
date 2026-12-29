@@ -499,8 +499,6 @@ private fun DailyReportCard(
             ) {
                 MetricPill(label = "Doctor Calls", value = "${report.doctorCalls}")
                 MetricPill(label = "Retail Calls", value = "${report.retailCalls}")
-                MetricPill(label = "POB Net", value = formatInr(report.pobAmount))
-                MetricPill(label = "Sec. Sales", value = formatInr(report.secondarySales))
             }
 
             if (report.remarks.isNotBlank()) {
