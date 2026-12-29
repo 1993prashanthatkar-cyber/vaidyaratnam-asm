@@ -1,6 +1,9 @@
 name: Build Vaidyaratnam ASM APK
 
 on:
+  push:
+    branches:
+      - feature/daily-gps-pob-invoice-approval
   workflow_dispatch:
 
 jobs:
