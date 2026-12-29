@@ -740,24 +740,64 @@ private fun DailyReportFormSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        doctorsOnRoute.forEach { doctor ->
-                            Card(
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        doctorsOnRoute.forEachIndexed { index, doctor ->
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Top
                             ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(doctor.doctorName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                                    val clinic = doctor.clinicName.ifBlank { doctor.address }
-                                    if (clinic.isNotBlank()) {
-                                        Text(clinic, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.width(22.dp)
+                                ) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.primary,
+                                        shape = MaterialTheme.shapes.small,
+                                        modifier = Modifier.size(12.dp)
+                                    ) {}
+                                    if (index < doctorsOnRoute.lastIndex) {
+                                        Spacer(
+                                            modifier = Modifier
+                                                .width(2.dp)
+                                                .height(94.dp)
+                                                .padding(top = 2.dp)
+                                        )
                                     }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                }
+                                Card(
+                                    modifier = Modifier.weight(1f),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            doctor.doctorName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        val clinic = doctor.clinicName.ifBlank { doctor.address }
+                                        if (clinic.isNotBlank()) {
+                                            Text(
+                                                clinic,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Text(
+                                            text = doctor.route.ifBlank { doctor.area },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
                                             androidx.compose.material3.Checkbox(
                                                 checked = doctor.id in selectedDoctorIds,
                                                 onCheckedChange = { checked ->
@@ -772,7 +812,7 @@ private fun DailyReportFormSheet(
                                             onClick = { if (!isLocked) onStartGpsCheckIn(doctor) },
                                             enabled = !isLocked && doctor.id in selectedDoctorIds,
                                             modifier = Modifier.testTag("daily_report_gps_checkin_${doctor.id}")
-                                        ) { Text("Add Location") }
+                                        ) { Text("Verify Visit") }
                                     }
                                 }
                             }
