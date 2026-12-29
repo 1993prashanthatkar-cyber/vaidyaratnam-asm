@@ -572,6 +572,7 @@ private fun DailyReportFormSheet(
     var reportDate by remember { mutableStateOf(existing?.reportDate ?: SalesViewModel.todayIso()) }
     var route by remember { mutableStateOf(existing?.route ?: "") }
     var routeMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    var doctorMenuExpanded by rememberSaveable { mutableStateOf(false) }
     var selectedDoctorIds by rememberSaveable(existing?.id) {
         mutableStateOf(existing?.selectedDoctorIds?.toSet().orEmpty())
     }
@@ -728,99 +729,103 @@ private fun DailyReportFormSheet(
                     .sortedBy { it.doctorName.lowercase(Locale.getDefault()) }
             }
             if (route.isNotBlank()) {
-                Text(
-                    text = "Doctors on $route (${doctorsOnRoute.size})",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (doctorsOnRoute.isEmpty()) {
-                    Text(
-                        text = "No approved CRM doctors are mapped to this route for ${selectedMr.displayName}.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                val selectedDoctorNames = doctorsOnRoute
+                    .filter { it.id in selectedDoctorIds }
+                    .joinToString(", ") { it.doctorName }
+                Text("Doctor CRM *", style = MaterialTheme.typography.labelMedium)
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = selectedDoctorNames,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Select Doctors") },
+                        placeholder = { Text("Choose doctors from $route") },
+                        enabled = !isLocked,
+                        trailingIcon = { Text("▼", modifier = Modifier.padding(end = 12.dp)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("daily_report_doctor_dropdown")
                     )
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        doctorsOnRoute.forEachIndexed { index, doctor ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.width(22.dp)
-                                ) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.primary,
-                                        shape = MaterialTheme.shapes.small,
-                                        modifier = Modifier.size(12.dp)
-                                    ) {}
-                                    if (index < doctorsOnRoute.lastIndex) {
-                                        Spacer(
-                                            modifier = Modifier
-                                                .width(2.dp)
-                                                .height(94.dp)
-                                                .padding(top = 2.dp)
-                                        )
-                                    }
-                                }
-                                Card(
-                                    modifier = Modifier.weight(1f),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable(enabled = !isLocked) {
+                                doctorMenuExpanded = !doctorMenuExpanded
+                            }
+                    )
+                }
+                Text(
+                    text = "${selectedDoctorIds.size} doctor(s) selected • ${doctorsOnRoute.size} CRM doctors available",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (doctorMenuExpanded) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (doctorsOnRoute.isEmpty()) {
+                                Text(
+                                    "No approved CRM doctors are mapped to this route for ${selectedMr.displayName}.",
+                                    modifier = Modifier.padding(8.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                doctorsOnRoute.forEach { doctor ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            doctor.doctorName,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold
+                                        androidx.compose.material3.Checkbox(
+                                            checked = doctor.id in selectedDoctorIds,
+                                            onCheckedChange = { checked ->
+                                                selectedDoctorIds = if (checked) {
+                                                    selectedDoctorIds + doctor.id
+                                                } else {
+                                                    selectedDoctorIds - doctor.id
+                                                }
+                                                doctorCalls = selectedDoctorIds.size.toString()
+                                            },
+                                            enabled = !isLocked
                                         )
-                                        val clinic = doctor.clinicName.ifBlank { doctor.address }
-                                        if (clinic.isNotBlank()) {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(
-                                                clinic,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                doctor.doctorName,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold
                                             )
+                                            val clinic = doctor.clinicName.ifBlank { doctor.address }
+                                            if (clinic.isNotBlank()) {
+                                                Text(
+                                                    clinic,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
-                                        Text(
-                                            text = doctor.route.ifBlank { doctor.area },
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        TextButton(
+                                            onClick = { if (!isLocked && doctor.id in selectedDoctorIds) onStartGpsCheckIn(doctor) },
+                                            enabled = !isLocked && doctor.id in selectedDoctorIds
                                         ) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                            androidx.compose.material3.Checkbox(
-                                                checked = doctor.id in selectedDoctorIds,
-                                                onCheckedChange = { checked ->
-                                                    selectedDoctorIds = if (checked) selectedDoctorIds + doctor.id else selectedDoctorIds - doctor.id
-                                                    doctorCalls = selectedDoctorIds.size.toString()
-                                                },
-                                                enabled = !isLocked
-                                            )
-                                            Text("Select for today's report")
+                                            Text("Verify Visit")
                                         }
-                                        Button(
-                                            onClick = { if (!isLocked) onStartGpsCheckIn(doctor) },
-                                            enabled = !isLocked && doctor.id in selectedDoctorIds,
-                                            modifier = Modifier.testTag("daily_report_gps_checkin_${doctor.id}")
-                                        ) { Text("Verify Visit") }
                                     }
                                 }
+                            }
+                            TextButton(
+                                onClick = { doctorMenuExpanded = false },
+                                modifier = Modifier.align(Alignment.End)
+                            ) {
+                                Text("Done")
                             }
                         }
                     }
                 }
-            }
-
             }
 
             Row(
