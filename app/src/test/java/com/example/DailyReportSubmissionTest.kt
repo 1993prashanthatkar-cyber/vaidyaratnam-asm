@@ -6,6 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNode
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -61,6 +63,7 @@ private class FakeSalesGateway(
     )
 ) : SalesGateway {
 
+    val doctors = listOf(Doctor(id = "doctor-route-1", mrId = MrStaff.DAYANAND.id, doctorName = "Dr Test Route", route = "Kothrud - Karve Nagar - Warje"))
     val saveDailyReportCallCount = AtomicInteger(0)
     val savedReports = mutableListOf<DailyReport>()
     val capturedClientDocIds = mutableListOf<String?>()
@@ -89,7 +92,7 @@ private class FakeSalesGateway(
         reportsFlow
 
     override fun observeDoctors(isAdmin: Boolean, userMrId: String): Flow<List<Doctor>> =
-        flowOf(emptyList())
+        flowOf(doctors)
 
     override fun observeDoctorVisits(isAdmin: Boolean, userMrId: String): Flow<List<DoctorVisit>> =
         flowOf(emptyList())
@@ -304,6 +307,7 @@ class DailyReportSubmissionTest {
                         viewModel.deleteDailyReport(reportId, onError = onError, onComplete = onDone)
                     },
                     availableRoutes = listOf("Kothrud - Karve Nagar - Warje"),
+                    availableDoctors = gateway.doctors,
                     onConsumeEditorSignal = { openSignal = 0 }
                 )
             }
@@ -327,7 +331,10 @@ class DailyReportSubmissionTest {
             "daily_report_route_option",
             useUnmergedTree = true
         ).performClick()
-        composeTestRule.onNodeWithTag("report_doctor_calls_input").performTextInput("12")
+        composeTestRule.onNodeWithTag("daily_report_doctor_dropdown").performClick()
+        composeTestRule.onNodeWithText("Dr Test Route").assertExists()
+        composeTestRule.onNode(isToggleable()).performClick()
+        composeTestRule.onNodeWithText("Done").performClick()
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
         // POB and Secondary Sales are intentionally managed in their own modules,
         // not entered through Daily Reporting.
@@ -343,7 +350,8 @@ class DailyReportSubmissionTest {
         val saved = gateway.savedReports.single()
         assertEquals("2026-04-12", saved.reportDate)
         assertEquals("Kothrud - Karve Nagar - Warje", saved.route)
-        assertEquals(12L, saved.doctorCalls)
+        assertEquals(1L, saved.doctorCalls)
+        assertEquals(listOf("doctor-route-1"), saved.selectedDoctorIds)
         assertEquals(8L, saved.retailCalls)
         assertEquals(0.0, saved.pobAmount, 0.01)
         assertEquals(0.0, saved.secondarySales, 0.01)
