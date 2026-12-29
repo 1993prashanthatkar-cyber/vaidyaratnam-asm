@@ -577,6 +577,7 @@ private fun DailyReportFormSheet(
         mutableStateOf(existing?.selectedDoctorIds?.toSet().orEmpty())
     }
     var doctorCalls by remember { mutableStateOf(existing?.doctorCalls?.toString() ?: "") }
+    var doctorSelectionChanged by remember { mutableStateOf(false) }
     var retailCalls by remember { mutableStateOf(existing?.retailCalls?.toString() ?: "") }
     var pobAmount by remember { mutableStateOf(existing?.pobAmount?.toInt()?.toString() ?: "") }
     var secondarySales by remember { mutableStateOf(existing?.secondarySales?.toInt()?.toString() ?: "") }
@@ -601,7 +602,7 @@ private fun DailyReportFormSheet(
         focusManager.clearFocus(force = true)
         onSave(
             selectedMr, cleanDate, cleanRoute,
-            doctorCalls.toLongOrNull() ?: 0L,
+            if (doctorSelectionChanged) selectedDoctorIds.size.toLong() else doctorCalls.toLongOrNull() ?: 0L,
             retailCalls.toLongOrNull() ?: 0L,
             pobAmount.toDoubleOrNull() ?: 0.0,
             secondarySales.toDoubleOrNull() ?: 0.0,
@@ -785,6 +786,7 @@ private fun DailyReportFormSheet(
                                             modifier = Modifier.testTag("daily_report_doctor_checkbox_${doctor.id}"),
                                             checked = doctor.id in selectedDoctorIds,
                                             onCheckedChange = { checked ->
+                                                doctorSelectionChanged = true
                                                 selectedDoctorIds = if (checked) {
                                                     selectedDoctorIds + doctor.id
                                                 } else {
