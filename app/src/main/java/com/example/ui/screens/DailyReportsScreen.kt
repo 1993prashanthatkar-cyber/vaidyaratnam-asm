@@ -677,15 +677,15 @@ private fun DailyReportFormSheet(
                     placeholder = { Text("Choose route") },
                     enabled = !isLocked,
                     trailingIcon = { Text("▼", modifier = Modifier.padding(end = 12.dp)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                // Put the click target above the read-only TextField. Material TextField
+                // consumes pointer input, which prevented the parent click handler from
+                // opening the route list in UI tests and on some devices.
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
+                        .matchParentSize()
                         .clickable(enabled = !isLocked) { routeMenuExpanded = true }
-                        .semantics {
-                            onClick(label = "Select route") {
-                                if (!isLocked) routeMenuExpanded = true
-                                !isLocked
-                            }
-                        }
                         .testTag("daily_report_route_dropdown")
                 )
                 if (routeMenuExpanded) {
