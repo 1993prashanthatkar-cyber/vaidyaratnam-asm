@@ -602,7 +602,7 @@ private fun DailyReportFormSheet(
         focusManager.clearFocus(force = true)
         onSave(
             selectedMr, cleanDate, cleanRoute,
-            if (doctorSelectionChanged) selectedDoctorIds.size.toLong() else doctorCalls.toLongOrNull() ?: 0L,
+            selectedDoctorIds.size.toLong(),
             retailCalls.toLongOrNull() ?: 0L,
             pobAmount.toDoubleOrNull() ?: 0.0,
             secondarySales.toDoubleOrNull() ?: 0.0,
