@@ -787,12 +787,13 @@ private fun DailyReportFormSheet(
                                             checked = doctor.id in selectedDoctorIds,
                                             onCheckedChange = { checked ->
                                                 doctorSelectionChanged = true
-                                                selectedDoctorIds = if (checked) {
+                                                val updatedDoctorIds = if (checked) {
                                                     selectedDoctorIds + doctor.id
                                                 } else {
                                                     selectedDoctorIds - doctor.id
                                                 }
-                                                doctorCalls = selectedDoctorIds.size.toString()
+                                                selectedDoctorIds = updatedDoctorIds
+                                                doctorCalls = updatedDoctorIds.size.toString()
                                             },
                                             enabled = !isLocked
                                         )
