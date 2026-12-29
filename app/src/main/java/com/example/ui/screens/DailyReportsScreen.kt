@@ -157,7 +157,7 @@ fun DailyReportsScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Route, Doctor & Retail Calls, POB & Secondary Sales",
+                        text = "Date, Route & Doctor Visits",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -231,7 +231,7 @@ fun DailyReportsScreen(
                         EmptyStateCard(
                             icon = Icons.Filled.Assignment,
                             title = "No Daily Reports Found",
-                            description = "Tap the + button to log a daily sales report with route, doctor calls, retail calls, POB, and secondary sales."
+                            description = "Tap the + button to submit your daily route and doctor visit report."
                         )
                     } else {
                         LazyColumn(
@@ -808,34 +808,6 @@ private fun DailyReportFormSheet(
                     modifier = Modifier
                         .weight(1f)
                         .testTag("report_retail_calls_input")
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedTextField(
-                    value = pobAmount,
-                    onValueChange = { pobAmount = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("POB Net (₹)") },
-                    enabled = !isLocked,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("report_pob_input")
-                )
-                OutlinedTextField(
-                    value = secondarySales,
-                    onValueChange = { secondarySales = it.filter { c -> c.isDigit() || c == '.' } },
-                    label = { Text("Secondary Sales (₹)") },
-                    enabled = !isLocked,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("report_secondary_sales_input")
                 )
             }
 
