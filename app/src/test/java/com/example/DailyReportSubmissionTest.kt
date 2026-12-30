@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onAllNodesWithText
@@ -333,14 +334,9 @@ class DailyReportSubmissionTest {
         ).performClick()
         composeTestRule.onNodeWithTag("daily_report_doctor_dropdown").performClick()
         composeTestRule.onNodeWithText("Dr Test Route").assertExists()
-        composeTestRule.onNodeWithTag(
-            "daily_report_doctor_checkbox_doctor-route-1",
-            useUnmergedTree = true
-        ).performClick()
-        composeTestRule.onNodeWithTag(
-            "daily_report_doctor_checkbox_doctor-route-1",
-            useUnmergedTree = true
-        ).assertIsOn()
+        composeTestRule.onNodeWithTag("daily_report_doctor_row_doctor-route-1").performClick()
+        composeTestRule.onNodeWithTag("daily_report_doctor_dropdown")
+            .assertTextContains("Dr Test Route")
         composeTestRule.onNodeWithText("Done").performClick()
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
         // POB and Secondary Sales are intentionally managed in their own modules,
