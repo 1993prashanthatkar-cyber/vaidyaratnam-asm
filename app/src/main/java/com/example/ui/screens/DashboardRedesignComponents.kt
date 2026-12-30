@@ -141,7 +141,8 @@ fun VaidyaratnamTopHeader(
     onSignOut: () -> Unit
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    val gradientColors = listOf(primary, VaidyaRedDark)
+    // HiDoctor-inspired blue header with a restrained magenta accent.
+    val gradientColors = listOf(primary, VaidyaRedDark, MaterialTheme.colorScheme.secondary)
 
     Card(
         modifier = Modifier
@@ -599,10 +600,10 @@ private fun QuickTileCard(
             .height(104.dp)
             .clickable(onClick = tile.onClick)
             .testTag("tile_${tile.id}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 10.dp)) {
             Column(
@@ -614,14 +615,14 @@ private fun QuickTileCard(
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(tile.containerColor),
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = tile.icon,
                             contentDescription = tile.label,
-                            tint = tile.tint,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
