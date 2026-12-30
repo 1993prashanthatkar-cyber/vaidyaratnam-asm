@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -781,16 +782,20 @@ private fun DailyReportFormSheet(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable(enabled = !isLocked) {
-                                                val updatedDoctorIds = if (doctor.id in selectedDoctorIds) {
-                                                    selectedDoctorIds - doctor.id
-                                                } else {
-                                                    selectedDoctorIds + doctor.id
+                                            .toggleable(
+                                                value = doctor.id in selectedDoctorIds,
+                                                enabled = !isLocked,
+                                                onValueChange = { checked ->
+                                                    val updatedDoctorIds = if (checked) {
+                                                        selectedDoctorIds + doctor.id
+                                                    } else {
+                                                        selectedDoctorIds - doctor.id
+                                                    }
+                                                    doctorSelectionChanged = true
+                                                    selectedDoctorIds = updatedDoctorIds
+                                                    doctorCalls = updatedDoctorIds.size.toString()
                                                 }
-                                                doctorSelectionChanged = true
-                                                selectedDoctorIds = updatedDoctorIds
-                                                doctorCalls = updatedDoctorIds.size.toString()
-                                            }
+                                            )
                                             .testTag("daily_report_doctor_row_${doctor.id}"),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
