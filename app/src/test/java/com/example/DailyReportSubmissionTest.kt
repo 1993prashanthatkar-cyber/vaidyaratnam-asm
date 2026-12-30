@@ -332,8 +332,14 @@ class DailyReportSubmissionTest {
         ).performClick()
         composeTestRule.onNodeWithTag("daily_report_doctor_dropdown").performClick()
         composeTestRule.onNodeWithText("Dr Test Route").assertExists()
-        composeTestRule.onNodeWithTag("daily_report_doctor_checkbox_doctor-route-1").performClick()
-        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag(
+            "daily_report_doctor_checkbox_doctor-route-1",
+            useUnmergedTree = true
+        ).performClick()
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText("1 doctor(s) selected")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
         composeTestRule.onNodeWithText("Done").performClick()
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
         // POB and Secondary Sales are intentionally managed in their own modules,
