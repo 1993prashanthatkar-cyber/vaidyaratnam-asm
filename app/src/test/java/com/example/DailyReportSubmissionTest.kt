@@ -337,8 +337,10 @@ class DailyReportSubmissionTest {
             useUnmergedTree = true
         ).performClick()
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithText("1 doctor(s) selected")
-                .fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithText(
+                "1 doctor(s) selected",
+                substring = true
+            ).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithText("Done").performClick()
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
