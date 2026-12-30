@@ -797,16 +797,7 @@ private fun DailyReportFormSheet(
                                         androidx.compose.material3.Checkbox(
                                             modifier = Modifier.testTag("daily_report_doctor_checkbox_${doctor.id}"),
                                             checked = doctor.id in selectedDoctorIds,
-                                            onCheckedChange = { checked ->
-                                                doctorSelectionChanged = true
-                                                val updatedDoctorIds = if (checked) {
-                                                    selectedDoctorIds + doctor.id
-                                                } else {
-                                                    selectedDoctorIds - doctor.id
-                                                }
-                                                selectedDoctorIds = updatedDoctorIds
-                                                doctorCalls = updatedDoctorIds.size.toString()
-                                            },
+                                            onCheckedChange = null,
                                             enabled = !isLocked
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
