@@ -2,30 +2,31 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Vaidyaratnam Oushadhasala — Modern Red & White Pharmaceutical Palette
-val VaidyaRedPrimary = Color(0xFFB71C1C)
-val VaidyaRedDark = Color(0xFF8B1111)
+// HiDoctor-inspired navy, white and magenta palette.
+// Keep Vaidyaratnam branding; use this shared palette consistently across screens.
+val VaidyaRedPrimary = Color(0xFF174477)       // Deep navy blue
+val VaidyaRedDark = Color(0xFF10345F)
 val VaidyaRedOnPrimary = Color(0xFFFFFFFF)
-val VaidyaRedContainer = Color(0xFFFDECEC)
-val VaidyaRedOnContainer = Color(0xFF6B0F0F)
+val VaidyaRedContainer = Color(0xFFE7EFF8)
+val VaidyaRedOnContainer = Color(0xFF102F55)
 
-val VaidyaCrimsonSecondary = Color(0xFFD32F2F)
+val VaidyaCrimsonSecondary = Color(0xFFF50057) // HiDoctor-style magenta action accent
 val VaidyaCrimsonOnSecondary = Color(0xFFFFFFFF)
-val VaidyaCrimsonContainer = Color(0xFFFFEAEA)
-val VaidyaCrimsonOnContainer = Color(0xFF7F1D1D)
+val VaidyaCrimsonContainer = Color(0xFFFFE4EF)
+val VaidyaCrimsonOnContainer = Color(0xFF880033)
 
-val VaidyaGoldTertiary = Color(0xFFC68A1E)
+val VaidyaGoldTertiary = Color(0xFF4F79A8)
 val VaidyaGoldOnTertiary = Color(0xFFFFFFFF)
-val VaidyaGoldContainer = Color(0xFFFFF4DC)
-val VaidyaGoldOnContainer = Color(0xFF4D3300)
+val VaidyaGoldContainer = Color(0xFFEAF1F8)
+val VaidyaGoldOnContainer = Color(0xFF193B60)
 
-// Clean Medical White & Soft Warm Neutral Surfaces
-val VaidyaBgWhite = Color(0xFFF8F5F5)
+// Clean white surfaces and cool neutral backgrounds
+val VaidyaBgWhite = Color(0xFFF5F7FA)
 val VaidyaSurfaceWhite = Color(0xFFFFFFFF)
-val VaidyaSurfaceVariant = Color(0xFFF2EAEA)
-val VaidyaInkText = Color(0xFF1E1414)
-val VaidyaMutedText = Color(0xFF665656)
-val VaidyaOutline = Color(0xFFE3D5D5)
+val VaidyaSurfaceVariant = Color(0xFFEFF3F8)
+val VaidyaInkText = Color(0xFF172536)
+val VaidyaMutedText = Color(0xFF607184)
+val VaidyaOutline = Color(0xFFD8E0EA)
 
 // Semantic status tones for KPI cards
 val VaidyaSuccessGreen = Color(0xFF1B7F4B)
@@ -38,14 +39,14 @@ val VaidyaInfoContainer = Color(0xFFE9F2FC)
 val VaidyaErrorRed = Color(0xFF991B1B)
 val VaidyaErrorContainer = Color(0xFFFEE2E2)
 
-// Dark Mode — Deep Burgundy Charcoal & Soft Coral Red
-val DarkVaidyaBg = Color(0xFF140D0D)
-val DarkVaidyaSurface = Color(0xFF1F1515)
-val DarkVaidyaVariant = Color(0xFF2B1E1E)
-val DarkVaidyaPrimary = Color(0xFFEF6A6A)
-val DarkVaidyaOnPrimary = Color(0xFF3E0505)
-val DarkVaidyaContainer = Color(0xFF6B1414)
-val DarkVaidyaGold = Color(0xFFEBC36B)
-val DarkVaidyaTextPrimary = Color(0xFFF8EFEF)
-val DarkVaidyaTextSecondary = Color(0xFFC9B4B4)
-val DarkVaidyaOutline = Color(0xFF4A3333)
+// Dark mode — deep navy surfaces with magenta action accents
+val DarkVaidyaBg = Color(0xFF0B1726)
+val DarkVaidyaSurface = Color(0xFF12243A)
+val DarkVaidyaVariant = Color(0xFF1C3552)
+val DarkVaidyaPrimary = Color(0xFF8DB8E8)
+val DarkVaidyaOnPrimary = Color(0xFF09213D)
+val DarkVaidyaContainer = Color(0xFF244C78)
+val DarkVaidyaGold = Color(0xFFFF6B9B)
+val DarkVaidyaTextPrimary = Color(0xFFF4F7FB)
+val DarkVaidyaTextSecondary = Color(0xFFB8C7D8)
+val DarkVaidyaOutline = Color(0xFF3A526D)
