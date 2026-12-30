@@ -779,7 +779,19 @@ private fun DailyReportFormSheet(
                             } else {
                                 doctorsOnRoute.forEach { doctor ->
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable(enabled = !isLocked) {
+                                                val updatedDoctorIds = if (doctor.id in selectedDoctorIds) {
+                                                    selectedDoctorIds - doctor.id
+                                                } else {
+                                                    selectedDoctorIds + doctor.id
+                                                }
+                                                doctorSelectionChanged = true
+                                                selectedDoctorIds = updatedDoctorIds
+                                                doctorCalls = updatedDoctorIds.size.toString()
+                                            }
+                                            .testTag("daily_report_doctor_row_${doctor.id}"),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         androidx.compose.material3.Checkbox(
