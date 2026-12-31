@@ -1,4 +1,5 @@
 name: Build Vaidyaratnam ASM APK
+# CI validation rerun on the current feature branch.
 
 on:
   push:
