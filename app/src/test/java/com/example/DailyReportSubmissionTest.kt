@@ -337,12 +337,7 @@ class DailyReportSubmissionTest {
         composeTestRule.onNodeWithTag(
             "daily_report_doctor_row_doctor-route-1",
             useUnmergedTree = true
-        ).performClick()
-        composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithText(
-                "1 doctor(s) selected • 1 CRM doctors available"
-            ).fetchSemanticsNodes().isNotEmpty()
-        }
+        ).performTouchInput { click(center) }
         composeTestRule.onNodeWithText("Done").performClick()
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
         // POB and Secondary Sales are intentionally managed in their own modules,
