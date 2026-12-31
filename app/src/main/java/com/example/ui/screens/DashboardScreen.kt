@@ -203,6 +203,27 @@ fun DashboardScreen(
         }
     }
 
+    // HiDoctor-inspired SFA launcher. Keep Daily Reporting implementation untouched.
+    SfaHomeScreen(
+        userProfile = userProfile,
+        pendingCount = pendingDoctorsCount + pendingTourCount + overdueRemindersCount,
+        onOpenDailyEntry = onOpenNewReport,
+        onOpenDoctors = onOpenDoctorCrm,
+        onOpenPob = onOpenNewPob,
+        onOpenTour = onOpenTourProgramme,
+        onOpenReports = onOpenReportsCenter,
+        onOpenScanner = onOpenScanner,
+        onOpenInventory = { onOpenInventory(InventoryTab.MAIN_STOCK) },
+        onOpenStockists = onOpenMrWiseStockistHub,
+        onOpenProducts = onOpenProductAnalysis,
+        onOpenSettings = onOpenSettings,
+        onDownloadPdf = onDownloadPdf,
+        onSignOut = onSignOut,
+        onOpenMore = onOpenReportsCenter,
+        modifier = modifier
+    )
+    return
+
     val primaryColor = MaterialTheme.colorScheme.primary
     val pendingTasks = remember(
         pendingDoctorsCount,
