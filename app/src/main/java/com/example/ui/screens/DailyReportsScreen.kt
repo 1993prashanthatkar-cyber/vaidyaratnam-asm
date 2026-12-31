@@ -779,30 +779,30 @@ private fun DailyReportFormSheet(
                                 )
                             } else {
                                 doctorsOnRoute.forEach { doctor ->
+                                    val isDoctorSelected = doctor.id in selectedDoctorIds
+                                    val updateDoctorSelection: (Boolean) -> Unit = { checked ->
+                                        val updatedDoctorIds = if (checked) {
+                                            selectedDoctorIds + doctor.id
+                                        } else {
+                                            selectedDoctorIds - doctor.id
+                                        }
+                                        doctorSelectionChanged = true
+                                        selectedDoctorIds = updatedDoctorIds
+                                        doctorCalls = updatedDoctorIds.size.toString()
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .toggleable(
-                                                value = doctor.id in selectedDoctorIds,
-                                                enabled = !isLocked,
-                                                onValueChange = { checked ->
-                                                    val updatedDoctorIds = if (checked) {
-                                                        selectedDoctorIds + doctor.id
-                                                    } else {
-                                                        selectedDoctorIds - doctor.id
-                                                    }
-                                                    doctorSelectionChanged = true
-                                                    selectedDoctorIds = updatedDoctorIds
-                                                    doctorCalls = updatedDoctorIds.size.toString()
-                                                }
-                                            )
+                                            .clickable(enabled = !isLocked) {
+                                                updateDoctorSelection(!isDoctorSelected)
+                                            }
                                             .testTag("daily_report_doctor_row_${doctor.id}"),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         androidx.compose.material3.Checkbox(
                                             modifier = Modifier.testTag("daily_report_doctor_checkbox_${doctor.id}"),
-                                            checked = doctor.id in selectedDoctorIds,
-                                            onCheckedChange = null,
+                                            checked = isDoctorSelected,
+                                            onCheckedChange = updateDoctorSelection,
                                             enabled = !isLocked
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
