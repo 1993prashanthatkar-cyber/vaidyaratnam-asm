@@ -123,19 +123,19 @@ jobs:
         run: |
           chmod +x gradlew
           # Disable configuration cache for Android unit tests (AGP task serialization issue).
-          # Retry transient Maven Central rate limits (HTTP 429) with increasing backoff.
-          for attempt in 1 2 3; do
-            echo "Gradle build attempt $attempt of 3"
+          # Retry transient Maven Central rate limits (HTTP 429) with exponential backoff.
+          for attempt in 1 2 3 4 5; do
+            echo "Gradle build attempt $attempt of 5"
             if ./gradlew --no-configuration-cache :app:processDebugGoogleServices :app:testDebugUnitTest :app:assembleDebug; then
               exit 0
             fi
-            if [ "$attempt" -lt 3 ]; then
-              wait_seconds=$((attempt * 30))
+            if [ "$attempt" -lt 5 ]; then
+              wait_seconds=$((attempt * 60))
               echo "Gradle build failed; retrying in ${wait_seconds}s..."
               sleep "$wait_seconds"
             fi
           done
-          echo "::error::Gradle build failed after 3 attempts."
+          echo "::error::Gradle build failed after 5 attempts despite repository mirror and backoff."
           exit 1
 
       - name: Verify default_web_client_id generated and record APK checksum
