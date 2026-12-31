@@ -17,9 +17,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.center
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.DailyReport
 import com.example.data.model.Doctor
@@ -340,7 +337,7 @@ class DailyReportSubmissionTest {
         composeTestRule.onNodeWithTag(
             "daily_report_doctor_row_doctor-route-1",
             useUnmergedTree = true
-        ).performTouchInput { click(center) }
+        ).performClick()
         composeTestRule.onNodeWithText("Done").performClick()
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
         // POB and Secondary Sales are intentionally managed in their own modules,
