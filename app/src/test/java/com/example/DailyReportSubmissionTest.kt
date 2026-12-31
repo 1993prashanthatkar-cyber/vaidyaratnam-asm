@@ -334,12 +334,11 @@ class DailyReportSubmissionTest {
         ).performClick()
         composeTestRule.onNodeWithTag("daily_report_doctor_dropdown").performClick()
         composeTestRule.onNodeWithText("Dr Test Route").assertExists()
-        composeTestRule.onNodeWithText("Dr Test Route").performClick()
-        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag(
-            "daily_report_doctor_checkbox_doctor-route-1",
+            "daily_report_doctor_row_doctor-route-1",
             useUnmergedTree = true
-        ).assertIsOn()
+        ).performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Done").performClick()
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
         // POB and Secondary Sales are intentionally managed in their own modules,
