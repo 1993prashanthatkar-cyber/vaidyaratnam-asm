@@ -708,7 +708,9 @@ class SalesViewModel(
                 mrStaff = effectiveMr,
                 reportDate = reportDate,
                 route = route,
-                doctorCalls = doctorCalls,
+                // Selected route doctors are the source of truth for current daily-report doctor calls.
+                // Keep the supplied count only for legacy reports that have no selected doctor IDs.
+                doctorCalls = if (selectedDoctorIds.isNotEmpty()) selectedDoctorIds.distinct().size.toLong() else doctorCalls,
                 retailCalls = retailCalls,
                 pobAmount = pobAmount,
                 secondarySales = secondarySales,
