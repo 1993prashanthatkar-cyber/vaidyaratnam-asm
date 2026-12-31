@@ -36,3 +36,31 @@ Confirmed from the listings:
 
 ## Important known open issue
 The last known failing test is `DailyReportSubmissionTest.singleTapAfterFillingAllFields_triggersExactlyOneSaveAndOneRepositoryWrite`, failing at the saved `doctorCalls` assertion. Investigate from the current branch state and logs; do not make speculative edits.
+
+
+## Repository audit completed (2026-12-31)
+Files inspected on `feature/daily-gps-pob-invoice-approval`:
+- `MainActivity.kt`: Compose navigation includes dedicated destinations for Tour Programme, Reports Center, Settings, and Download Latest App; the "More" sheet exposes additional management sections.
+- `DashboardScreen.kt`: dashboard contains inventory/stock movement summaries and scanner actions (price list, stock statement, order image).
+- `TourProgrammeScreen.kt`: monthly Tour Programme submission supports date/route/visit entries, approved doctor mapping, PDF attachment/preview, and approval/rejection callbacks.
+- `DailyReportsScreen.kt`: Daily Field Reporting exists with date/route/doctor reporting, MR filtering, and save/edit/delete flows. Existing test coverage includes a known doctorCalls/selectedDoctorIds save mismatch.
+- `SalesViewModel.kt`: current model surface includes DailyReport, DoctorVisit, TourProgramme, inventory, stockist, product variants, orders, scanner documents, and reporting models.
+- `app/build.gradle.kts`: Kotlin/Jetpack Compose app with Firebase Auth, Firestore, Storage, App Check, and Google Play location dependency.
+
+## Module classification against confirmed HiDoctor public capabilities
+| Existing area | Current repository evidence | HiDoctor match status |
+|---|---|---|
+| Daily Field Reporting / DCR | Existing screen and save flow | Confirmed category; offline draft/upload lifecycle still needs verification |
+| Tour Programme | Monthly plan, route/date entries, PDF attachment, approval callbacks | Confirmed category; workflow details need comparison |
+| Manager approval | Tour Programme approve/reject callback; daily report approval needs deeper inspection | Partially confirmed |
+| Calendar/server refresh | Not established from inspected screen excerpts | Not yet verified |
+| DCR unlock/lock | Not established | Not yet verified |
+| Offline eDetailing | Not established; PDF attachment/preview in Tour Programme is not equivalent to eDetailing | Not yet verified |
+| Inventory, POB, invoice, stock scanners, product movement | Present in existing app | Not confirmed by public HiDoctor sources reviewed; do not delete until full scope is verified |
+
+## Safe next implementation order
+1. Inspect repository navigation and data models for DCR status, approval, locking, and offline persistence/sync.
+2. Add only missing confirmed HiDoctor capabilities, beginning with DCR offline queue/sync and manager approval/unlock if absent.
+3. Add offline eDetailing only if the current app does not already contain an equivalent.
+4. Keep modules whose HiDoctor status is not verified unchanged until further official documentation is found.
+5. Resolve the known DailyReportSubmissionTest doctorCalls mismatch before treating DCR as complete.
