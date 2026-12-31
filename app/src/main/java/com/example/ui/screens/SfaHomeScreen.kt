@@ -20,18 +20,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -75,19 +69,17 @@ internal fun SfaHomeScreen(
     modifier: Modifier = Modifier
 ) {
     val isAdmin = UserRole.fromString(userProfile.role) == UserRole.ASM
-    val actions = buildList {
-        add(SfaHomeAction("Daily Call Report", "Daily activity & doctor visits", Icons.Filled.Assignment, onOpenDailyEntry))
-        add(SfaHomeAction("Tour Programme", "Monthly field visit plan", Icons.Filled.CalendarMonth, onOpenTour))
-        add(SfaHomeAction("Doctors", "Doctor visit & profile records", Icons.Filled.LocalHospital, onOpenDoctors))
-        add(SfaHomeAction("POB Orders", "Product-wise order booking", Icons.Filled.ShoppingBag, onOpenPob))
-        add(SfaHomeAction("Reports", "Sales and activity reports", Icons.Filled.Description, onOpenReports))
-        add(SfaHomeAction("Product Analysis", "Moving & non-moving products", Icons.Filled.TrendingUp, onOpenProducts))
-        if (isAdmin) {
-            add(SfaHomeAction("Inventory", "Main stock & reconciliation", Icons.Filled.Inventory2, onOpenInventory))
-            add(SfaHomeAction("Stockists", "MR-wise stockist management", Icons.Filled.Store, onOpenStockists))
-        }
-        add(SfaHomeAction("Smart Scanner", "Price list, stock & order scan", Icons.Filled.QrCodeScanner, onOpenScanner))
-    }
+    // Match the requested HiDoctor launcher exactly: eight tiles, no extra modules.
+    val actions = listOf(
+        SfaHomeAction("Daily Call Report", "DCR", Icons.Filled.Assignment, onOpenDailyEntry),
+        SfaHomeAction("Tour Plan", "Monthly field plan", Icons.Filled.CalendarMonth, onOpenTour),
+        SfaHomeAction("Approval", "Pending reviews", Icons.Filled.Notifications, onOpenReports),
+        SfaHomeAction("Dashboard", "Sales overview", Icons.Filled.TrendingUp, onOpenReports),
+        SfaHomeAction("Doctors/Customers", "Doctor records", Icons.Filled.LocalHospital, onOpenDoctors),
+        SfaHomeAction("Digital Assets", "Company resources", Icons.Filled.PictureAsPdf, onOpenScanner),
+        SfaHomeAction("Upload my DCRs", "Sync saved reports", Icons.Filled.Assignment, onOpenDailyEntry),
+        SfaHomeAction("More", "Other app modules", Icons.Filled.MoreHoriz, onOpenMore)
+    )
 
     Column(
         modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
