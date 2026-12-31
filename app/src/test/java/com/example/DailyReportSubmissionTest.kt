@@ -335,14 +335,11 @@ class DailyReportSubmissionTest {
         composeTestRule.onNodeWithTag("daily_report_doctor_dropdown").performClick()
         composeTestRule.onNodeWithText("Dr Test Route").assertExists()
         composeTestRule.onNodeWithTag("daily_report_doctor_row_doctor-route-1").performClick()
-        // Verify the selected doctor's checkbox directly. The summary label is
-        // presentation text and may vary with UI copy/localization.
-        composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithTag(
-                "daily_report_doctor_checkbox_doctor-route-1"
-            ).fetchSemanticsNodes().isNotEmpty()
-        }
-        composeTestRule.onNodeWithTag("daily_report_doctor_checkbox_doctor-route-1").assertIsOn()
+        // Checkbox is a child of a toggleable row; inspect the unmerged tree.
+        composeTestRule.onNodeWithTag(
+            "daily_report_doctor_checkbox_doctor-route-1",
+            useUnmergedTree = true
+        ).assertIsOn()
         composeTestRule.onNodeWithText("Done").performClick()
         composeTestRule.onNodeWithTag("report_retail_calls_input").performTextInput("8")
         // POB and Secondary Sales are intentionally managed in their own modules,
