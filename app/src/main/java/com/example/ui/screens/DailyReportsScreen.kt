@@ -793,9 +793,6 @@ private fun DailyReportFormSheet(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable(enabled = !isLocked) {
-                                                updateDoctorSelection(!isDoctorSelected)
-                                            }
                                             .testTag("daily_report_doctor_row_${doctor.id}"),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
