@@ -792,14 +792,17 @@ private fun DailyReportFormSheet(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .clickable(enabled = !isLocked) {
+                                                updateDoctorSelection(!isDoctorSelected)
+                                            }
                                             .testTag("daily_report_doctor_row_${doctor.id}"),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         androidx.compose.material3.Checkbox(
                                             modifier = Modifier.testTag("daily_report_doctor_checkbox_${doctor.id}"),
                                             checked = isDoctorSelected,
-                                            // The Checkbox is the sole selection control; the parent Row is not clickable.
-                                            onCheckedChange = updateDoctorSelection,
+                                            // The row owns the selection click so the full doctor card is a reliable target.
+                                            onCheckedChange = null,
                                             enabled = !isLocked
                                         )
                                         Column(modifier = Modifier.weight(1f)) {
