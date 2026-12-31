@@ -334,10 +334,8 @@ class DailyReportSubmissionTest {
         ).performClick()
         composeTestRule.onNodeWithTag("daily_report_doctor_dropdown").performClick()
         composeTestRule.onNodeWithText("Dr Test Route").assertExists()
-        composeTestRule.onNodeWithTag(
-            "daily_report_doctor_row_doctor-route-1",
-            useUnmergedTree = true
-        ).performClick()
+        composeTestRule.onNodeWithText("Dr Test Route").performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag(
             "daily_report_doctor_checkbox_doctor-route-1",
             useUnmergedTree = true
