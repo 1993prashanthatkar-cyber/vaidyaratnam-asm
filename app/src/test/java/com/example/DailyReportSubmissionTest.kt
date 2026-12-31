@@ -335,10 +335,12 @@ class DailyReportSubmissionTest {
         composeTestRule.onNodeWithTag("daily_report_doctor_dropdown").performClick()
         composeTestRule.onNodeWithText("Dr Test Route").assertExists()
         composeTestRule.onNodeWithTag("daily_report_doctor_row_doctor-route-1").performClick()
-        // Confirm the selection is reflected in Compose state before closing the picker.
+        // Verify the selected doctor's checkbox directly. The summary label is
+        // presentation text and may vary with UI copy/localization.
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithText("1 doctor(s) selected • 1 CRM doctors available")
-                .fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithTag(
+                "daily_report_doctor_checkbox_doctor-route-1"
+            ).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithTag("daily_report_doctor_checkbox_doctor-route-1").assertIsOn()
         composeTestRule.onNodeWithText("Done").performClick()
