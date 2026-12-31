@@ -577,8 +577,9 @@ private fun DailyReportFormSheet(
     var selectedDoctorIds by rememberSaveable(existing?.id) {
         mutableStateOf(existing?.selectedDoctorIds?.toSet().orEmpty())
     }
-    var doctorCalls by remember { mutableStateOf(existing?.doctorCalls?.toString() ?: "") }
-    var doctorSelectionChanged by remember { mutableStateOf(false) }
+    // Doctor Calls is derived from the selected IDs so the count cannot drift
+    // out of sync with the actual doctor selection.
+    val doctorCalls = selectedDoctorIds.size.toString()
     var retailCalls by remember { mutableStateOf(existing?.retailCalls?.toString() ?: "") }
     var pobAmount by remember { mutableStateOf(existing?.pobAmount?.toInt()?.toString() ?: "") }
     var secondarySales by remember { mutableStateOf(existing?.secondarySales?.toInt()?.toString() ?: "") }
@@ -786,9 +787,7 @@ private fun DailyReportFormSheet(
                                         } else {
                                             selectedDoctorIds - doctor.id
                                         }
-                                        doctorSelectionChanged = true
                                         selectedDoctorIds = updatedDoctorIds
-                                        doctorCalls = updatedDoctorIds.size.toString()
                                     }
                                     Row(
                                         modifier = Modifier
