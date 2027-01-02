@@ -535,7 +535,9 @@ private fun MainScaffold(
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
-                if (!useNavRail) {
+                // The SFA launcher is a full-screen home page, matching the HiDoctor layout.
+                // Keep the standard navigation bar only on the other app sections.
+                if (!useNavRail && currentDestination?.route != AppRoute.Dashboard.route) {
                     NavigationBar(
                         windowInsets = WindowInsets.navigationBars,
                         containerColor = MaterialTheme.colorScheme.surface
@@ -572,7 +574,7 @@ private fun MainScaffold(
                     .padding(innerPadding)
             ) {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    if (useNavRail) {
+                    if (useNavRail && currentDestination?.route != AppRoute.Dashboard.route) {
                         NavigationRail(
                             modifier = Modifier
                                 .fillMaxHeight()
