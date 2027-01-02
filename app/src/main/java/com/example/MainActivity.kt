@@ -542,7 +542,7 @@ private fun MainScaffold(
                         windowInsets = WindowInsets.navigationBars,
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
-                        AppRoute.navItems.forEach { item ->
+                        AppRoute.navItems.filterNotNull().forEach { item ->
                             val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
                             NavigationBarItem(
                                 selected = selected,
@@ -581,7 +581,7 @@ private fun MainScaffold(
                                 .windowInsetsPadding(WindowInsets.navigationBars),
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
-                            AppRoute.navItems.forEach { item ->
+                            AppRoute.navItems.filterNotNull().forEach { item ->
                                 val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
                                 NavigationRailItem(
                                     selected = selected,
