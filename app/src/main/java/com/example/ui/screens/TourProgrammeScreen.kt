@@ -258,7 +258,7 @@ fun TourProgrammeScreen(
 }
 
 @Composable
-// Monthly calendar: Monday-first grid with approval-state markers.
+// Monthly calendar: Monday-first grid with approval-state markers. Compose imports verified.
 private fun TourMonthCalendar(
     monthKey: String,
     selectedDate: String,
