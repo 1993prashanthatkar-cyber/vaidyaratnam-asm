@@ -117,6 +117,7 @@ internal fun SfaHomeScreen(
             }
         }
 
+        // White panel uses the exact official Vaidyaratnam logo asset from the user's reference.
         // White company-logo panel, matching the supplied HiDoctor-style reference.
         Surface(
             modifier = Modifier
