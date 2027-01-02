@@ -22,10 +22,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.BeachAccess
+import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ChevronLeft
@@ -417,93 +427,203 @@ private fun CreateTourProgrammeDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val navy = Color(0xFF174A78)
+    val paleBlue = Color(0xFFEAF2F8)
     var month by remember { mutableStateOf(defaultMonth) }
     var hq by remember { mutableStateOf(assignedMr.territory.substringBefore(" ")) }
     var title by remember { mutableStateOf("$defaultMonth Tour Plan") }
     var remarks by remember { mutableStateOf("") }
-
+    var workType by remember { mutableStateOf("Field RCPA") }
     var entryDate by remember { mutableStateOf("$defaultMonth-01") }
-    var entryRoute by remember { mutableStateOf("") }
+    var route by remember { mutableStateOf("") }
+    var accompanist by remember { mutableStateOf("") }
+    var copyFromAccompanist by remember { mutableStateOf(false) }
+    var meetingPoint by remember { mutableStateOf("") }
+    var meetingTime by remember { mutableStateOf("") }
+    var workplace by remember { mutableStateOf("") }
+    var travelDetails by remember { mutableStateOf("") }
+    var dayActivity by remember { mutableStateOf("") }
+    var leaveType by remember { mutableStateOf("Casual Leave") }
     var plannedVisits by remember { mutableStateOf("6") }
+    var selectedDoctorIds by remember { mutableStateOf(setOf<String>()) }
     val entries = remember { mutableStateListOf<TourProgrammeEntry>() }
-
     var pdfName by remember { mutableStateOf("") }
     var pdfLocalPath by remember { mutableStateOf("") }
     var pdfHash by remember { mutableStateOf("") }
 
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                val res = DocumentMediaLoader.loadFromUri(context, uri)
-                res.onSuccess { media ->
-                    pdfName = media.fileName
-                    pdfLocalPath = media.cachedPdfFilePath.orEmpty()
-                    pdfHash = media.documentHash
-                }.onFailure { err ->
-                    onError(err.localizedMessage ?: "Failed to attach PDF")
-                }
-            }
+        if (uri != null) scope.launch {
+            val res = DocumentMediaLoader.loadFromUri(context, uri)
+            res.onSuccess { media ->
+                pdfName = media.fileName
+                pdfLocalPath = media.cachedPdfFilePath.orEmpty()
+                pdfHash = media.documentHash
+            }.onFailure { err -> onError(err.localizedMessage ?: "Failed to attach PDF") }
         }
+    }
+    val routes = remember(doctors) { doctors.map { it.route.trim() }.filter { it.isNotBlank() }.distinct().sorted() }
+    val routeDoctors = remember(doctors, route) {
+        if (route.isBlank()) emptyList() else doctors.filter { it.route.equals(route, ignoreCase = true) }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Submit Tour Programme") },
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Tour Programme", color = navy, fontWeight = FontWeight.Bold)
+                Text("Plan your working days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().height(520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Work Type", style = MaterialTheme.typography.titleSmall, color = navy, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                    listOf("Field RCPA", "Attendance", "Leave").forEach { type ->
+                        FilterChip(
+                            selected = workType == type,
+                            onClick = { workType = type; selectedDoctorIds = emptySet() },
+                            label = { Text(type, style = MaterialTheme.typography.labelSmall) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = when (type) {
+                                        "Field RCPA" -> Icons.Filled.Assignment
+                                        "Attendance" -> Icons.Filled.EventAvailable
+                                        else -> Icons.Filled.BeachAccess
+                                    },
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        )
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = month, onValueChange = { month = it }, label = { Text("Month") }, singleLine = true, modifier = Modifier.weight(1f))
-                    OutlinedTextField(value = hq, onValueChange = { hq = it }, label = { Text("HQ *") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(month, { month = it }, label = { Text("Month") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(hq, { hq = it }, label = { Text("HQ *") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(value = entryDate, onValueChange = { entryDate = it }, label = { Text("Date") }, singleLine = true, modifier = Modifier.weight(1.1f))
-                    OutlinedTextField(value = entryRoute, onValueChange = { entryRoute = it }, label = { Text("Route") }, singleLine = true, modifier = Modifier.weight(1.1f))
-                    OutlinedTextField(value = plannedVisits, onValueChange = { plannedVisits = it.filter(Char::isDigit) }, label = { Text("Visits") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.weight(0.7f))
+                OutlinedTextField(entryDate, { entryDate = it }, label = { Text("Date (YYYY-MM-DD) *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+
+                when (workType) {
+                    "Field RCPA" -> {
+                        Text("Field RCPA Details", style = MaterialTheme.typography.titleSmall, color = navy, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(accompanist, { accompanist = it }, label = { Text("Accompanist") }, leadingIcon = { Icon(Icons.Filled.Group, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(copyFromAccompanist, { copyFromAccompanist = it })
+                            Text("Copy TP from Accompanist", style = MaterialTheme.typography.bodySmall)
+                        }
+                        OutlinedTextField(meetingPoint, { meetingPoint = it }, label = { Text("Meeting Point") }, leadingIcon = { Icon(Icons.Filled.LocationOn, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(meetingTime, { meetingTime = it }, label = { Text("Meeting Time") }, leadingIcon = { Icon(Icons.Filled.AccessTime, null) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Text("Route & Doctor Selection", style = MaterialTheme.typography.titleSmall, color = navy, fontWeight = FontWeight.Bold)
+                        if (routes.isNotEmpty()) Text("Available Routes: ${routes.joinToString(" • ")}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedTextField(route, { route = it; selectedDoctorIds = emptySet() }, label = { Text("Route *") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        if (routeDoctors.isNotEmpty()) {
+                            Text("Select Doctors (${selectedDoctorIds.size} selected)", style = MaterialTheme.typography.titleSmall, color = navy)
+                            routeDoctors.forEach { doctor ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        selectedDoctorIds = if (doctor.id in selectedDoctorIds) selectedDoctorIds - doctor.id else selectedDoctorIds + doctor.id
+                                    }.padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(doctor.id in selectedDoctorIds, { checked ->
+                                        selectedDoctorIds = if (checked) selectedDoctorIds + doctor.id else selectedDoctorIds - doctor.id
+                                    })
+                                    Column {
+                                        Text(doctor.doctorName, style = MaterialTheme.typography.bodyMedium)
+                                        Text(doctor.location, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        } else if (route.isNotBlank()) {
+                            Text("No approved doctors found for this route.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
+                        OutlinedTextField(plannedVisits, { plannedVisits = it.filter(Char::isDigit) }, label = { Text("Planned Visits") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+                    }
+                    "Attendance" -> {
+                        Text("Attendance Details", style = MaterialTheme.typography.titleSmall, color = navy, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(workplace, { workplace = it }, label = { Text("Workplace Details") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(travelDetails, { travelDetails = it }, label = { Text("Travel Details") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(dayActivity, { dayActivity = it }, label = { Text("Activity for the Day") }, modifier = Modifier.fillMaxWidth())
+                    }
+                    "Leave" -> {
+                        Text("Leave Details", style = MaterialTheme.typography.titleSmall, color = navy, fontWeight = FontWeight.Bold)
+                        Text("Leave Type", style = MaterialTheme.typography.labelMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("Casual Leave", "Sick Leave", "Other").forEach { leave ->
+                                FilterChip(selected = leaveType == leave, onClick = { leaveType = leave }, label = { Text(leave, style = MaterialTheme.typography.labelSmall) })
+                            }
+                        }
+                    }
                 }
+                OutlinedTextField(remarks, { remarks = it }, label = { Text("Remarks") }, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(
                     onClick = {
-                        if (entryRoute.isNotBlank()) {
-                            val routeDocs = doctors.filter {
-                                it.route.equals(entryRoute, ignoreCase = true) ||
-                                    it.location.contains(entryRoute, ignoreCase = true)
-                            }
-                            entries.add(
-                                TourProgrammeEntry(
-                                    date = entryDate.trim(),
-                                    hq = hq.trim(),
-                                    route = entryRoute.trim(),
-                                    doctorIds = routeDocs.map { it.id },
-                                    doctorNames = routeDocs.map { it.doctorName },
-                                    plannedVisits = plannedVisits.toLongOrNull() ?: routeDocs.size.toLong().coerceAtLeast(1L)
-                                )
-                            )
-                            entryRoute = ""
+                        val date = entryDate.trim()
+                        if (!date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) {
+                            onError("Enter date in YYYY-MM-DD format.")
+                            return@OutlinedButton
                         }
+                        if (hq.isBlank()) {
+                            onError("HQ is required.")
+                            return@OutlinedButton
+                        }
+                        if (workType == "Field RCPA" && route.isBlank()) {
+                            onError("Route is required for Field RCPA.")
+                            return@OutlinedButton
+                        }
+                        val details = when (workType) {
+                            "Field RCPA" -> "Work Type: Field RCPA | Accompanist: $accompanist | Copy TP: $copyFromAccompanist | Meeting Point: $meetingPoint | Meeting Time: $meetingTime | Remarks: $remarks"
+                            "Attendance" -> "Work Type: Attendance | Workplace: $workplace | Travel: $travelDetails | Activity: $dayActivity | Remarks: $remarks"
+                            else -> "Work Type: Leave | Leave Type: $leaveType | Remarks: $remarks"
+                        }
+                        val selectedDocs = routeDoctors.filter { it.id in selectedDoctorIds }
+                        entries.add(
+                            TourProgrammeEntry(
+                                date = date,
+                                hq = hq.trim(),
+                                route = when (workType) {
+                                    "Field RCPA" -> route.trim()
+                                    "Attendance" -> "Attendance"
+                                    else -> "Leave - $leaveType"
+                                },
+                                doctorIds = selectedDocs.map { it.id },
+                                doctorNames = selectedDocs.map { it.doctorName },
+                                plannedVisits = if (workType == "Field RCPA") plannedVisits.toLongOrNull() ?: selectedDocs.size.toLong() else 0L,
+                                notes = details
+                            )
+                        )
+                        route = ""
+                        selectedDoctorIds = emptySet()
+                        onError("$workType date added to plan.")
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("+ Add Route Date (${entries.size} added)")
+                ) { Text("+ Add $workType Date (${entries.size} added)") }
+
+                if (entries.isNotEmpty()) {
+                    Surface(color = paleBlue, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text("Added Dates", color = navy, fontWeight = FontWeight.Bold)
+                            entries.forEachIndexed { index, entry ->
+                                Text("${index + 1}. ${entry.date} • ${entry.route} • ${entry.plannedVisits} visits", style = MaterialTheme.typography.bodySmall, color = Color(0xFF173B5E))
+                            }
+                        }
+                    }
                 }
-                OutlinedButton(
-                    onClick = { pdfPicker.launch(arrayOf("application/pdf")) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                OutlinedButton(onClick = { pdfPicker.launch(arrayOf("application/pdf")) }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.PictureAsPdf, contentDescription = null)
-                    Text(if (pdfName.isBlank()) " Upload Tour Plan PDF" else " Attached: ${pdfName.take(20)}")
+                    Text(if (pdfName.isBlank()) " Upload Tour Plan PDF (optional)" else " Attached: ${pdfName.take(24)}")
                 }
-                OutlinedTextField(value = remarks, onValueChange = { remarks = it }, label = { Text("Remarks") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("Your Tour Programme will be sent to ASM for approval after submission.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = {
             Button(
-                enabled = hq.isNotBlank() && (entries.isNotEmpty() || pdfName.isNotBlank()),
-                onClick = {
-                    onSave(month, hq, title, entries.toList(), pdfName, pdfLocalPath, pdfHash, remarks)
-                }
-            ) {
-                Text("Submit")
-            }
+                enabled = hq.isNotBlank() && entries.isNotEmpty(),
+                onClick = { onSave(month, hq, title, entries.toList(), pdfName, pdfLocalPath, pdfHash, remarks) }
+            ) { Text("Submit to ASM") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
