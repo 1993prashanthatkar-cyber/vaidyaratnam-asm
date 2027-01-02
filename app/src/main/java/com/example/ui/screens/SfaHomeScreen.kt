@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,8 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -38,9 +39,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.UserProfile
 import com.example.data.model.UserRole
 
@@ -70,9 +74,10 @@ internal fun SfaHomeScreen(
     modifier: Modifier = Modifier
 ) {
     val isAdmin = UserRole.fromString(userProfile.role) == UserRole.ASM
-    val launcherBlue = Color(0xFF0878C9)
+    val navyBlue = Color(0xFF073B70)
+    val logoGreen = Color(0xFF075B3C)
 
-    // Keep the agreed eight shortcuts in the same order as the HiDoctor reference.
+    // The eight shortcuts retain the exact approved icons, labels and order.
     val actions = listOf(
         SfaHomeAction("Daily Call Report", Icons.Filled.Assignment, onOpenDailyEntry),
         SfaHomeAction("Tour Plan", Icons.Filled.DirectionsBike, onOpenTour),
@@ -87,33 +92,23 @@ internal fun SfaHomeScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(launcherBlue)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .background(navyBlue)
     ) {
+        // Dark-blue top header, with account actions aligned to the right.
         Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(navyBlue)
+                .padding(start = 22.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    "VAIDYARATNAM",
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    userProfile.name,
-                    color = Color.White,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    if (isAdmin) "ASM Admin" else "Medical Representative",
-                    color = Color.White.copy(alpha = 0.85f),
-                    style = MaterialTheme.typography.labelMedium
-                )
-            }
+            Text(
+                text = "VAIDYARATNAM",
+                modifier = Modifier.weight(1f),
+                color = Color.White,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
             }
@@ -122,23 +117,69 @@ internal fun SfaHomeScreen(
             }
         }
 
-        // Keep the large open blue area beneath the header. The eight shortcuts
-        // sit together near the bottom, matching the approved home-screen reference.
-        Box(
+        // White company-logo panel, matching the supplied HiDoctor-style reference.
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(238.dp)
+                .padding(horizontal = 1.dp),
+            color = Color.White,
+            shape = MaterialTheme.shapes.extraSmall
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.vaidyaratnam_icon_fg),
+                    contentDescription = "Vaidyaratnam logo",
+                    modifier = Modifier.size(112.dp),
+                    contentScale = ContentScale.Fit
+                )
+                Text(
+                    text = "Vaidyaratnam®",
+                    color = logoGreen,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Oushadhasala Pvt. Ltd.",
+                    color = Color(0xFF252525),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+        }
+
+        // Lower navy panel contains the user identity, all eight shortcuts and footer.
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .background(navyBlue)
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Text(
+                text = "${userProfile.name} ( ${if (isAdmin) "ASM Admin" else "Medical Representative"} )",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp, bottom = 16.dp),
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .height(226.dp),
                 userScrollEnabled = false,
                 contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(actions) { action ->
                     Column(
@@ -147,25 +188,25 @@ internal fun SfaHomeScreen(
                             .clickable(onClick = action.onClick)
                             .padding(vertical = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = launcherBlue,
+                            color = navyBlue,
                             border = BorderStroke(2.dp, Color.White),
-                            modifier = Modifier.size(72.dp)
+                            modifier = Modifier.size(66.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    action.icon,
+                                    imageVector = action.icon,
                                     contentDescription = action.title,
                                     tint = Color.White,
-                                    modifier = Modifier.size(38.dp)
+                                    modifier = Modifier.size(35.dp)
                                 )
                             }
                         }
                         Text(
-                            action.title,
+                            text = action.title,
                             color = Color.White,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium,
@@ -174,14 +215,22 @@ internal fun SfaHomeScreen(
                     }
                 }
             }
-        }
 
-        Text(
-            "Vaidyaratnam Oushadhasala Pvt. Ltd.",
-            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-            color = Color.White.copy(alpha = 0.88f),
-            style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.Center
-        )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Text(
+                    text = "Vaidyaratnam Oushadhasala Pvt. Ltd.",
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
     }
 }
