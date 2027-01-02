@@ -19,14 +19,16 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.DirectionsBike
 import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -37,15 +39,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.model.UserProfile
 import com.example.data.model.UserRole
 
 private data class SfaHomeAction(
     val title: String,
-    val subtitle: String,
     val icon: ImageVector,
     val onClick: () -> Unit
 )
@@ -70,95 +73,81 @@ internal fun SfaHomeScreen(
     modifier: Modifier = Modifier
 ) {
     val isAdmin = UserRole.fromString(userProfile.role) == UserRole.ASM
-    // Match the requested HiDoctor launcher exactly: eight tiles, no extra modules.
+    val launcherBlue = Color(0xFF0878C9)
     val actions = listOf(
-        SfaHomeAction("Daily Call Report", "DCR", Icons.Filled.Assignment, onOpenDailyEntry),
-        SfaHomeAction("Tour Plan", "Monthly field plan", Icons.Filled.CalendarMonth, onOpenTour),
-        SfaHomeAction("Approval", "Pending reviews", Icons.Filled.Notifications, onOpenReports),
-        SfaHomeAction("Dashboard", "Sales overview", Icons.Filled.TrendingUp, onOpenReports),
-        SfaHomeAction("Doctors/Customers", "Doctor records", Icons.Filled.LocalHospital, onOpenDoctors),
-        SfaHomeAction("Digital Assets", "Company resources", Icons.Filled.PictureAsPdf, onOpenScanner),
-        SfaHomeAction("Upload my DCRs", "Sync saved reports", Icons.Filled.Assignment, onOpenDailyEntry),
-        SfaHomeAction("More", "Other app modules", Icons.Filled.MoreHoriz, onOpenMore)
+        SfaHomeAction("Daily Call Report", Icons.Filled.Assignment, onOpenDailyEntry),
+        SfaHomeAction("Tour Plan", Icons.Filled.DirectionsBike, onOpenTour),
+        SfaHomeAction("Approval", Icons.Filled.CheckCircle, onOpenReports),
+        SfaHomeAction("Dashboard", Icons.Filled.BarChart, onOpenInventory),
+        SfaHomeAction("Doctors/Customers", Icons.Filled.LocalHospital, onOpenDoctors),
+        SfaHomeAction("Digital Assets", Icons.Filled.PlayCircleFilled, onOpenScanner),
+        SfaHomeAction("Upload my DCR", Icons.Filled.CloudUpload, onOpenDailyEntry),
+        SfaHomeAction("More", Icons.Filled.MoreHoriz, onOpenMore)
     )
 
     Column(
-        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        modifier = modifier.fillMaxSize().background(launcherBlue).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            shape = MaterialTheme.shapes.extraLarge
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(52.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("V", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text("VAIDYARATNAM", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                        Text(userProfile.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        Text(if (isAdmin) "ASM Admin Portal" else "Medical Representative", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
-                    IconButton(onClick = onSignOut) { Icon(Icons.Filled.Logout, contentDescription = "Sign out") }
-                }
-                Text("Vaidyaratnam Oushadhasala Pvt. Ltd.", style = MaterialTheme.typography.bodyMedium)
-                if (pendingCount > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Filled.Notifications, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Text("$pendingCount pending item(s) require attention", style = MaterialTheme.typography.labelLarge)
+            Column(Modifier.weight(1f)) {
+                Text("VAIDYARATNAM", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(userProfile.name, color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                Text(if (isAdmin) "ASM Admin" else "Medical Representative", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+            }
+            if (pendingCount > 0) {
+                Surface(shape = CircleShape, color = Color.White, modifier = Modifier.size(38.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(pendingCount.coerceAtMost(99).toString(), color = launcherBlue, fontWeight = FontWeight.Bold)
                     }
                 }
             }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Field Activity", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Select a module to continue", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White) }
+            IconButton(onClick = onSignOut) { Icon(Icons.Filled.Logout, contentDescription = "Sign out", tint = Color.White) }
         }
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             items(actions) { action ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().height(132.dp).clickable(onClick = action.onClick),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                Column(
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = action.onClick).padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(14.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White,
+                        modifier = Modifier.size(86.dp),
+                        shadowElevation = 3.dp
                     ) {
-                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(action.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
-                            }
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(action.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text(action.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(action.icon, contentDescription = action.title, tint = launcherBlue, modifier = Modifier.size(42.dp))
                         }
                     }
+                    Text(
+                        action.title,
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Vaidyaratnam ASM • Field Sales Workspace", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("More", modifier = Modifier.clickable(onClick = onOpenMore).padding(8.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-        }
+        Text(
+            "Vaidyaratnam Oushadhasala Pvt. Ltd.",
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            color = Color.White.copy(alpha = 0.88f),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center
+        )
     }
 }
