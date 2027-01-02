@@ -7,6 +7,8 @@ import android.os.ParcelFileDescriptor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -47,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -63,6 +68,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 @Composable
 fun TourProgrammeScreen(
@@ -90,6 +98,8 @@ fun TourProgrammeScreen(
     val context = LocalContext.current
     var showCreate by remember { mutableStateOf(false) }
     var previewPdfPath by remember { mutableStateOf<String?>(null) }
+    var visibleMonth by remember(selectedMonth) { mutableStateOf(selectedMonth) }
+    var selectedDate by remember(selectedMonth) { mutableStateOf("$selectedMonth-01") }
 
     val sorted = remember(programmes) {
         programmes.sortedWith(compareByDescending<TourProgramme> { it.month }.thenByDescending { it.createdAt?.seconds ?: 0L })
@@ -124,7 +134,19 @@ fun TourProgrammeScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
+
+            TourMonthCalendar(
+                monthKey = visibleMonth,
+                selectedDate = selectedDate,
+                programmes = sorted,
+                onSelectDate = { selectedDate = it },
+                onMonthChange = { newMonth ->
+                    visibleMonth = newMonth
+                    selectedDate = "$newMonth-01"
+                }
+            )
+            Spacer(Modifier.height(10.dp))
 
             if (sorted.isEmpty()) {
                 Card(modifier = Modifier.fillMaxWidth()) {
@@ -214,7 +236,7 @@ fun TourProgrammeScreen(
     if (showCreate) {
         CreateTourProgrammeDialog(
             assignedMr = assignedMr,
-            defaultMonth = selectedMonth,
+            defaultMonth = visibleMonth,
             doctors = doctors.filter { it.isApproved },
             onDismiss = { showCreate = false },
             onSave = { month, hq, title, entries, pdfName, pdfPath, pdfHash, remarks ->
@@ -228,6 +250,154 @@ fun TourProgrammeScreen(
 
     previewPdfPath?.let { path ->
         PdfPreviewDialog(pdfPath = path, onDismiss = { previewPdfPath = null })
+    }
+}
+
+@Composable
+private fun TourMonthCalendar(
+    monthKey: String,
+    selectedDate: String,
+    programmes: List<TourProgramme>,
+    onSelectDate: (String) -> Unit,
+    onMonthChange: (String) -> Unit
+) {
+    val parts = monthKey.split("-")
+    val year = parts.getOrNull(0)?.toIntOrNull() ?: Calendar.getInstance().get(Calendar.YEAR)
+    val month = parts.getOrNull(1)?.toIntOrNull()?.coerceIn(1, 12) ?: (Calendar.getInstance().get(Calendar.MONTH) + 1)
+    val firstDay = remember(year, month) {
+        Calendar.getInstance().apply { set(year, month - 1, 1, 12, 0, 0) }
+    }
+    val daysInMonth = remember(year, month) { firstDay.getActualMaximum(Calendar.DAY_OF_MONTH) }
+    val mondayOffset = (firstDay.get(Calendar.DAY_OF_WEEK) + 5) % 7
+    val cells = (0 until 42).map { index ->
+        val day = index - mondayOffset + 1
+        day.takeIf { it in 1..daysInMonth }
+    }
+    val monthLabel = remember(year, month) {
+        SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(firstDay.time)
+    }
+    val entriesByDate = remember(programmes, monthKey) {
+        programmes.flatMap { programme ->
+            programme.entries.map { entry -> entry.date to programme.statusEnum }
+        }.filter { it.first.startsWith("$monthKey-") }.groupBy({ it.first }, { it.second })
+    }
+    val weekdays = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                IconButton(onClick = {
+                    val cal = (firstDay.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
+                    onMonthChange(SimpleDateFormat("yyyy-MM", Locale.US).format(cal.time))
+                }) {
+                    Icon(Icons.Default.ChevronLeft, contentDescription = "Previous month")
+                }
+                Text(monthLabel, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                IconButton(onClick = {
+                    val cal = (firstDay.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
+                    onMonthChange(SimpleDateFormat("yyyy-MM", Locale.US).format(cal.time))
+                }) {
+                    Icon(Icons.Default.ChevronRight, contentDescription = "Next month")
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                weekdays.forEach { day ->
+                    Text(
+                        day,
+                        modifier = Modifier.weight(1f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            cells.chunked(7).forEach { week ->
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    week.forEach { day ->
+                        val date = day?.let { String.format(Locale.US, "%04d-%02d-%02d", year, month, it) }
+                        val hasPlan = date != null && entriesByDate.containsKey(date)
+                        val selected = date == selectedDate
+                        val status = date?.let { entriesByDate[it]?.firstOrNull() }
+                        val markerColor = when (status) {
+                            ApprovalStatus.APPROVED -> Color(0xFF2E7D32)
+                            ApprovalStatus.REJECTED -> MaterialTheme.colorScheme.error
+                            ApprovalStatus.PENDING_APPROVAL -> Color(0xFFF9A825)
+                            else -> MaterialTheme.colorScheme.primary
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .padding(2.dp)
+                                .then(
+                                    if (selected) Modifier.background(
+                                        MaterialTheme.colorScheme.primaryContainer,
+                                        RoundedCornerShape(9.dp)
+                                    ) else Modifier
+                                )
+                                .then(if (date != null) Modifier.clickable { onSelectDate(date) } else Modifier),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (day != null) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        day.toString(),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    if (hasPlan) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(5.dp)
+                                                .background(markerColor, CircleShape)
+                                        )
+                                    } else {
+                                        Spacer(Modifier.size(5.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("● Approved", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32))
+                Text("● Pending", style = MaterialTheme.typography.labelSmall, color = Color(0xFFF9A825))
+                Text("● Rejected", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+            }
+            val selectedEntries = programmes.flatMap { programme ->
+                programme.entries.filter { it.date == selectedDate }.map { programme to it }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Plan for $selectedDate",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (selectedEntries.isEmpty()) {
+                Text(
+                    "No tour plan for this date.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                selectedEntries.forEach { (programme, entry) ->
+                    Text(
+                        "${entry.route} • ${entry.plannedVisits} planned visits • ${programme.statusEnum.label}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
     }
 }
 
