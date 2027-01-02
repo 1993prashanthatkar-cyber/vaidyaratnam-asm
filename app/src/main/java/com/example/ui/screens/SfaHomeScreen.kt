@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,10 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -20,17 +19,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DirectionsBike
-import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -74,19 +70,24 @@ internal fun SfaHomeScreen(
 ) {
     val isAdmin = UserRole.fromString(userProfile.role) == UserRole.ASM
     val launcherBlue = Color(0xFF0878C9)
+
+    // Keep the agreed eight shortcuts in the same order as the HiDoctor reference.
     val actions = listOf(
         SfaHomeAction("Daily Call Report", Icons.Filled.Assignment, onOpenDailyEntry),
         SfaHomeAction("Tour Plan", Icons.Filled.DirectionsBike, onOpenTour),
-        SfaHomeAction("Approval", Icons.Filled.CheckCircle, onOpenReports),
+        SfaHomeAction("Approval", Icons.Filled.Notifications, onOpenReports),
         SfaHomeAction("Dashboard", Icons.Filled.BarChart, onOpenInventory),
-        SfaHomeAction("Doctors/Customers", Icons.Filled.LocalHospital, onOpenDoctors),
+        SfaHomeAction("Doctors/Customers", Icons.Filled.MedicalServices, onOpenDoctors),
         SfaHomeAction("Digital Assets", Icons.Filled.PlayCircleFilled, onOpenScanner),
         SfaHomeAction("Upload my DCR", Icons.Filled.CloudUpload, onOpenDailyEntry),
         SfaHomeAction("More", Icons.Filled.MoreHoriz, onOpenMore)
     )
 
     Column(
-        modifier = modifier.fillMaxSize().background(launcherBlue).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .background(launcherBlue)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
@@ -94,54 +95,85 @@ internal fun SfaHomeScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("VAIDYARATNAM", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(userProfile.name, color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                Text(if (isAdmin) "ASM Admin" else "Medical Representative", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+                Text(
+                    "VAIDYARATNAM",
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    userProfile.name,
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    if (isAdmin) "ASM Admin" else "Medical Representative",
+                    color = Color.White.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.labelMedium
+                )
             }
             if (pendingCount > 0) {
                 Surface(shape = CircleShape, color = Color.White, modifier = Modifier.size(38.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(pendingCount.coerceAtMost(99).toString(), color = launcherBlue, fontWeight = FontWeight.Bold)
+                        Text(
+                            pendingCount.coerceAtMost(99).toString(),
+                            color = launcherBlue,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
-            IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White) }
-            IconButton(onClick = onSignOut) { Icon(Icons.Filled.Logout, contentDescription = "Sign out", tint = Color.White) }
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
+            }
+            IconButton(onClick = onSignOut) {
+                Icon(Icons.Filled.Logout, contentDescription = "Sign out", tint = Color.White)
+            }
         }
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Fixed(4),
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             items(actions) { action ->
                 Column(
-                    modifier = Modifier.fillMaxWidth().clickable(onClick = action.onClick).padding(vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = action.onClick)
+                        .padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = Color.White,
-                        modifier = Modifier.size(86.dp),
-                        shadowElevation = 3.dp
+                        color = launcherBlue,
+                        border = BorderStroke(2.dp, Color.White),
+                        modifier = Modifier.size(68.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(action.icon, contentDescription = action.title, tint = launcherBlue, modifier = Modifier.size(42.dp))
+                            Icon(
+                                action.icon,
+                                contentDescription = action.title,
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp)
+                            )
                         }
                     }
                     Text(
                         action.title,
                         color = Color.White,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center
                     )
                 }
             }
         }
+
         Text(
             "Vaidyaratnam Oushadhasala Pvt. Ltd.",
             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
