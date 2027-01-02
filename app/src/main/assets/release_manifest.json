@@ -1,18 +1,17 @@
 {
   "appName": "Vaidyaratnam ASM",
-  "versionName": "1.0.2",
-  "buildNumber": 2,
-  "lastUpdatedDate": "2026-12-21",
-  "apkFileName": "Vaidyaratnam_ASM_v1.0.2.apk",
-  "apkFileSizeBytes": 32281214,
-  "apkFileSizeDisplay": "30.8 MB",
-  "sha256": "593b332d571e226580fef20cd44866fabec209fef60b31614254f97671c00879",
+  "versionName": "1.0.3",
+  "buildNumber": 3,
+  "lastUpdatedDate": "2027-01-02",
+  "apkFileName": "Vaidyaratnam_ASM_v1.0.3.apk",
+  "apkFileSizeBytes": 0,
+  "apkFileSizeDisplay": "Pending build",
+  "sha256": "",
   "downloadUrl": "",
   "whatsNew": [
-    "Redesigned Red & White Vaidyaratnam dashboard with 12 quick access tiles",
-    "MR-wise sales performance & Today/Weekly/Monthly analytics charts",
-    "Simplified single-button Download Latest App section with automatic versioning",
-    "Live download progress, SHA-256 verification, and install instructions"
+    "HiDoctor-style SFA home launcher with four-column and two-row icon layout",
+    "Full-screen launcher without the legacy bottom navigation bar",
+    "Preserved existing Daily Reporting, Tour Plan, Approval, Dashboard and More navigation"
   ],
   "isLatest": true,
   "previousVersions": [
