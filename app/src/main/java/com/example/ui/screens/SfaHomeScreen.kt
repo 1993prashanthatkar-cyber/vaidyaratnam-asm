@@ -113,17 +113,6 @@ internal fun SfaHomeScreen(
                     style = MaterialTheme.typography.labelMedium
                 )
             }
-            if (pendingCount > 0) {
-                Surface(shape = CircleShape, color = Color.White, modifier = Modifier.size(38.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            pendingCount.coerceAtMost(99).toString(),
-                            color = launcherBlue,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
             IconButton(onClick = onOpenSettings) {
                 Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = Color.White)
             }
@@ -132,44 +121,56 @@ internal fun SfaHomeScreen(
             }
         }
 
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
+        // Keep the large open blue area beneath the header. The eight shortcuts
+        // sit together near the bottom, matching the approved home-screen reference.
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
         ) {
-            items(actions) { action ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = action.onClick)
-                        .padding(vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = launcherBlue,
-                        border = BorderStroke(2.dp, Color.White),
-                        modifier = Modifier.size(68.dp)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(4),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(226.dp),
+                userScrollEnabled = false,
+                contentPadding = PaddingValues(top = 2.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                items(actions) { action ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = action.onClick)
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                action.icon,
-                                contentDescription = action.title,
-                                tint = Color.White,
-                                modifier = Modifier.size(36.dp)
-                            )
+                        Surface(
+                            shape = CircleShape,
+                            color = launcherBlue,
+                            border = BorderStroke(2.dp, Color.White),
+                            modifier = Modifier.size(72.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    action.icon,
+                                    contentDescription = action.title,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(38.dp)
+                                )
+                            }
                         }
+                        Text(
+                            action.title,
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center
+                        )
                     }
-                    Text(
-                        action.title,
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
-                    )
                 }
             }
         }
