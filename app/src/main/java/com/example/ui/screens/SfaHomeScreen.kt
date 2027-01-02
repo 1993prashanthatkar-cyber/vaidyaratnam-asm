@@ -132,21 +132,13 @@ internal fun SfaHomeScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.vaidyaratnam_icon_fg),
-                    contentDescription = "Vaidyaratnam logo",
-                    modifier = Modifier.size(112.dp),
+                    painter = painterResource(id = R.drawable.vaidyaratnam_logo_exact),
+                    contentDescription = "Vaidyaratnam official logo",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 34.dp)
+                        .height(150.dp),
                     contentScale = ContentScale.Fit
-                )
-                Text(
-                    text = "Vaidyaratnam®",
-                    color = logoGreen,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Oushadhasala Pvt. Ltd.",
-                    color = Color(0xFF252525),
-                    style = MaterialTheme.typography.titleMedium
                 )
             }
         }
