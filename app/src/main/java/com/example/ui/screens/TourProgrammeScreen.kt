@@ -268,7 +268,7 @@ fun TourProgrammeScreen(
 }
 
 @Composable
-// Monthly calendar: Monday-first grid with approval-state markers. Compose imports verified.
+// Monthly calendar and HiDoctor-inspired work-type form are kept together in the Tour Programme flow.
 private fun TourMonthCalendar(
     monthKey: String,
     selectedDate: String,
