@@ -558,7 +558,7 @@ private fun MainScaffold(
                             )
                         }
                         NavigationBarItem(
-                            selected = showMoreSheet || AppRoute.moreItems.any { it.route == currentDestination?.route },
+                            selected = showMoreSheet || AppRoute.moreItems.filterNotNull().any { it.route == currentDestination?.route },
                             onClick = { showMoreSheet = true },
                             icon = { Icon(Icons.Filled.Menu, contentDescription = "More Sections") },
                             label = { Text("More", maxLines = 1) },
@@ -1289,7 +1289,7 @@ private fun MainScaffold(
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                             )
-                            AppRoute.moreItems.forEach { dest ->
+                            AppRoute.moreItems.filterNotNull().forEach { dest ->
                                 val isHub = dest == AppRoute.MrWiseStockistHub
                                 ListItem(
                                     headlineContent = { Text(dest.label) },
